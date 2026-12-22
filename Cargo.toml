@@ -12,5 +12,6 @@ ab_glyph = "0.2"
 chrono = "0.4.38"
 image = { version = "=0.25.5", default-features = false, features = ["png"] }
 imageproc = { version = "0.25", default-features = false }
+png = "0.17.16"
 serde = { version = "1.0.210", features = ["derive"] }
 serde_json = "1.0.128"

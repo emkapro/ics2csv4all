@@ -1,4 +1,9 @@
-use std::{collections::BTreeMap, error::Error, io};
+use std::{
+    collections::BTreeMap,
+    error::Error,
+    fs::File,
+    io::{self, BufWriter},
+};
 
 use ab_glyph::{FontArc, PxScale};
 use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveDate, NaiveDateTime, TimeZone};
@@ -16,12 +21,21 @@ const TABLE_TOP: i32 = 202;
 const TABLE_BOTTOM: i32 = 1140;
 const BODY_TOP: i32 = 208;
 const DATE_X: i32 = 110;
-const TIME_X: i32 = 250;
-const SUMMARY_X: i32 = 340;
+const COLUMN_GAP: i32 = 12;
+const RIGHT_PADDING: i32 = 12;
 const MAX_LINE_HEIGHT: i32 = 36;
 const GROUP_GAP: i32 = 3;
-const MAX_TEXT_WIDTH: u32 = (TABLE_RIGHT - SUMMARY_X - 12) as u32;
 const OUTPUT_SCALE: i32 = 2;
+const MAX_OUTPUT_SIDE: u32 = 16_384;
+const MAX_OUTPUT_PIXELS: u64 = 40_000_000;
+const MIN_OUTPUT_SCALE: f64 = 0.5;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OutputSize {
+    pub width_px: u32,
+    pub height_px: u32,
+    pub dpi: u32,
+}
 
 #[derive(Clone, Debug)]
 pub struct Event {
@@ -176,6 +190,54 @@ fn invalid_data(message: impl Into<String>) -> Box<dyn Error> {
     Box::new(io::Error::new(io::ErrorKind::InvalidData, message.into()))
 }
 
+pub fn output_size_from_cm(
+    width_cm: Option<f32>,
+    height_cm: Option<f32>,
+    dpi: Option<u32>,
+) -> Result<Option<OutputSize>, Box<dyn Error>> {
+    let (Some(width_cm), Some(height_cm), Some(dpi)) = (width_cm, height_cm, dpi) else {
+        if width_cm.is_none() && height_cm.is_none() && dpi.is_none() {
+            return Ok(None);
+        }
+        return Err(invalid_data(
+            "Breite, Höhe und DPI müssen gemeinsam angegeben werden",
+        ));
+    };
+
+    if !width_cm.is_finite() || !height_cm.is_finite() || width_cm <= 0.0 || height_cm <= 0.0 {
+        return Err(invalid_data(
+            "Breite und Höhe müssen positive Zentimeterwerte sein",
+        ));
+    }
+    if !(1..=2400).contains(&dpi) {
+        return Err(invalid_data("DPI muss zwischen 1 und 2400 liegen"));
+    }
+
+    let width_px = (f64::from(width_cm) / 2.54 * f64::from(dpi)).round();
+    let height_px = (f64::from(height_cm) / 2.54 * f64::from(dpi)).round();
+    if width_px < 1.0
+        || height_px < 1.0
+        || width_px > f64::from(MAX_OUTPUT_SIDE)
+        || height_px > f64::from(MAX_OUTPUT_SIDE)
+    {
+        return Err(invalid_data(
+            "PNG-Abmessungen überschreiten die zulässige Größe",
+        ));
+    }
+
+    let width_px = width_px as u32;
+    let height_px = height_px as u32;
+    if u64::from(width_px) * u64::from(height_px) > MAX_OUTPUT_PIXELS {
+        return Err(invalid_data("PNG überschreitet die zulässige Pixelanzahl"));
+    }
+
+    Ok(Some(OutputSize {
+        width_px,
+        height_px,
+        dpi,
+    }))
+}
+
 pub fn write_csv(path: &str, events: &[Event]) -> Result<(), Box<dyn Error>> {
     let mut writer = csv::WriterBuilder::new()
         .delimiter(b',')
@@ -221,8 +283,9 @@ pub fn write_template_png(
     events: &[Event],
     highlight_terms: &[String],
     highlight_color: Rgb<u8>,
-    line_break_chars: &[char],
+    line_break_chars: &[String],
     font_size: f32,
+    output_size: Option<OutputSize>,
 ) -> Result<(), Box<dyn Error>> {
     validate_font_size(font_size)?;
     let template = image::load_from_memory(include_bytes!("../template/template.png"))?.to_rgb8();
@@ -241,6 +304,12 @@ pub fn write_template_png(
     ))?;
     let bold_font =
         FontArc::try_from_slice(include_bytes!("../template/fonts/LiberationSans-Bold.ttf"))?;
+    let layout_scale = PxScale::from(font_size * OUTPUT_SCALE as f32);
+    let date_width = layout_width(text_size(layout_scale, &regular_font, "Mi 31.12.").0);
+    let time_width = layout_width(text_size(layout_scale, &regular_font, "23:59").0);
+    let time_x = DATE_X + date_width + COLUMN_GAP;
+    let summary_x = time_x + time_width + COLUMN_GAP;
+    let max_text_width = ((TABLE_RIGHT - summary_x - RIGHT_PADDING) * OUTPUT_SCALE) as u32;
 
     let mut grouped: BTreeMap<NaiveDate, Vec<&Event>> = BTreeMap::new();
     for event in events {
@@ -279,7 +348,14 @@ pub fn write_template_png(
             } else {
                 &regular_font
             };
-            render_lines(&event.summary, font, line_break_chars, font_size).len() as i32
+            render_lines(
+                &event.summary,
+                font,
+                line_break_chars,
+                font_size,
+                max_text_width,
+            )
+            .len() as i32
         })
         .sum::<i32>()
         .max(1);
@@ -294,7 +370,7 @@ pub fn write_template_png(
     let black = Rgb([0, 0, 0]);
     let separator = Rgb([165, 165, 165]);
 
-    let range_title = template_heading(grouped.keys().copied());
+    let range_title = template_heading(events.iter().map(|event| event.start.naive_local().date()));
     draw_text_mut(
         &mut image,
         black,
@@ -305,11 +381,23 @@ pub fn write_template_png(
         &range_title,
     );
 
+    let table_right = content_right(
+        events,
+        &range_title,
+        highlight_terms,
+        &regular_font,
+        &bold_font,
+        line_break_chars,
+        font_size,
+        render_font_size,
+        summary_x,
+        max_text_width,
+    );
     if grouped.is_empty() {
         draw_text_mut(
             &mut image,
             black,
-            SUMMARY_X * OUTPUT_SCALE,
+            summary_x * OUTPUT_SCALE,
             BODY_TOP * OUTPUT_SCALE,
             PxScale::from(render_font_size * OUTPUT_SCALE as f32),
             &regular_font,
@@ -329,6 +417,7 @@ pub fn write_template_png(
                     },
                     line_break_chars,
                     font_size,
+                    max_text_width,
                 );
                 for (index, line) in lines.iter().enumerate() {
                     if index == 0 {
@@ -351,7 +440,7 @@ pub fn write_template_png(
                             draw_text_mut(
                                 &mut image,
                                 black,
-                                TIME_X * OUTPUT_SCALE,
+                                time_x * OUTPUT_SCALE,
                                 y * OUTPUT_SCALE,
                                 PxScale::from(render_font_size * OUTPUT_SCALE as f32),
                                 &regular_font,
@@ -372,7 +461,7 @@ pub fn write_template_png(
                     draw_text_mut(
                         &mut image,
                         color,
-                        SUMMARY_X * OUTPUT_SCALE,
+                        summary_x * OUTPUT_SCALE,
                         y * OUTPUT_SCALE,
                         PxScale::from(render_font_size * OUTPUT_SCALE as f32),
                         font,
@@ -381,7 +470,7 @@ pub fn write_template_png(
                     y += line_height;
                 }
             }
-            draw_horizontal_rule(&mut image, TABLE_LEFT, y - 2, TABLE_RIGHT, separator);
+            draw_horizontal_rule(&mut image, TABLE_LEFT, y - 2, table_right, separator);
             y += GROUP_GAP;
         }
         if y > TABLE_BOTTOM {
@@ -389,12 +478,112 @@ pub fn write_template_png(
         }
     }
 
-    let table_x = Some((
-        (TABLE_LEFT * OUTPUT_SCALE) as u32,
-        ((TABLE_RIGHT + 1) * OUTPUT_SCALE) as u32,
-    ));
-    let image = crop_to_content(image, if events.is_empty() { None } else { table_x })?;
-    image.save(output_path)?;
+    let table_x = if events.is_empty() {
+        None
+    } else {
+        Some((
+            (TABLE_LEFT * OUTPUT_SCALE) as u32,
+            ((table_right + 1) * OUTPUT_SCALE) as u32,
+        ))
+    };
+    let mut image = crop_to_content(image, table_x)?;
+    if let Some(output_size) = output_size {
+        image = fit_to_canvas(image, output_size)?;
+        save_png_with_dpi(&image, output_path, output_size.dpi)?;
+    } else {
+        image.save(output_path)?;
+    }
+    Ok(())
+}
+
+fn layout_width(width_px: u32) -> i32 {
+    width_px.div_ceil(OUTPUT_SCALE as u32) as i32
+}
+
+fn content_right(
+    events: &[Event],
+    heading: &str,
+    highlight_terms: &[String],
+    regular_font: &FontArc,
+    bold_font: &FontArc,
+    line_break_chars: &[String],
+    font_size: f32,
+    render_font_size: f32,
+    summary_x: i32,
+    max_text_width: u32,
+) -> i32 {
+    let scale = PxScale::from(render_font_size * OUTPUT_SCALE as f32);
+    let heading_right = 110 + layout_width(text_size(scale, bold_font, heading).0);
+    let summary_right = events
+        .iter()
+        .flat_map(|event| {
+            let font = if is_highlighted(&event.summary, highlight_terms) {
+                bold_font
+            } else {
+                regular_font
+            };
+            render_lines(
+                &event.summary,
+                font,
+                line_break_chars,
+                font_size,
+                max_text_width,
+            )
+            .into_iter()
+            .map(move |line| summary_x + layout_width(text_size(scale, font, &line).0))
+        })
+        .max()
+        .unwrap_or(summary_x);
+    (heading_right.max(summary_right).max(summary_x) + RIGHT_PADDING).min(TABLE_RIGHT)
+}
+
+fn fit_to_canvas(image: RgbImage, output_size: OutputSize) -> Result<RgbImage, Box<dyn Error>> {
+    let scale = (f64::from(output_size.width_px) / f64::from(image.width()))
+        .min(f64::from(output_size.height_px) / f64::from(image.height()));
+    if scale < MIN_OUTPUT_SCALE {
+        return Err(invalid_data(
+            "PNG-Zielformat ist für lesbare Termine zu klein",
+        ));
+    }
+    let width = (f64::from(image.width()) * scale)
+        .round()
+        .clamp(1.0, f64::from(output_size.width_px)) as u32;
+    let height = (f64::from(image.height()) * scale)
+        .round()
+        .clamp(1.0, f64::from(output_size.height_px)) as u32;
+    let resized =
+        image::imageops::resize(&image, width, height, image::imageops::FilterType::Lanczos3);
+    let mut canvas = RgbImage::from_pixel(
+        output_size.width_px,
+        output_size.height_px,
+        Rgb([255, 255, 255]),
+    );
+    let x = (output_size.width_px - width) / 2;
+    let y = (output_size.height_px - height) / 2;
+    image::imageops::overlay(&mut canvas, &resized, i64::from(x), i64::from(y));
+    Ok(canvas)
+}
+
+fn save_png_with_dpi(image: &RgbImage, output_path: &str, dpi: u32) -> Result<(), Box<dyn Error>> {
+    let file = BufWriter::new(File::create(output_path)?);
+    encode_png_with_dpi(image, file, dpi)
+}
+
+fn encode_png_with_dpi<W: std::io::Write>(
+    image: &RgbImage,
+    writer: W,
+    dpi: u32,
+) -> Result<(), Box<dyn Error>> {
+    let mut encoder = png::Encoder::new(writer, image.width(), image.height());
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_depth(png::BitDepth::Eight);
+    let pixels_per_meter = (f64::from(dpi) / 0.0254).round() as u32;
+    encoder.set_pixel_dims(Some(png::PixelDimensions {
+        xppu: pixels_per_meter,
+        yppu: pixels_per_meter,
+        unit: png::Unit::Meter,
+    }));
+    encoder.write_header()?.write_image_data(image.as_raw())?;
     Ok(())
 }
 
@@ -476,11 +665,11 @@ fn is_highlighted(summary: &str, terms: &[String]) -> bool {
 fn render_lines(
     summary: &str,
     font: &FontArc,
-    line_break_chars: &[char],
+    line_break_chars: &[String],
     font_size: f32,
+    max_text_width: u32,
 ) -> Vec<String> {
     let scale = PxScale::from(font_size * OUTPUT_SCALE as f32);
-    let max_text_width = MAX_TEXT_WIDTH * OUTPUT_SCALE as u32;
     let mut lines = Vec::new();
     for text in summary_parts(summary, line_break_chars) {
         let mut current = String::new();
@@ -515,13 +704,32 @@ fn render_lines(
     lines
 }
 
-fn summary_parts(summary: &str, line_break_chars: &[char]) -> Vec<String> {
-    let parts = summary
-        .split(|character| line_break_chars.contains(&character))
-        .map(str::trim)
-        .filter(|part| !part.is_empty())
-        .map(str::to_string)
+fn summary_parts(summary: &str, line_break_chars: &[String]) -> Vec<String> {
+    let markers = line_break_chars
+        .iter()
+        .filter(|marker| !marker.is_empty())
         .collect::<Vec<_>>();
+    let mut parts = Vec::new();
+    let mut remaining = summary;
+    while let Some((index, marker_length)) = markers
+        .iter()
+        .filter_map(|marker| {
+            remaining
+                .find(marker.as_str())
+                .map(|index| (index, marker.len()))
+        })
+        .min_by(|(left_index, left_length), (right_index, right_length)| {
+            left_index
+                .cmp(right_index)
+                .then_with(|| right_length.cmp(left_length))
+        })
+    {
+        let (part, rest) = remaining.split_at(index);
+        parts.push(part.trim().to_string());
+        remaining = &rest[marker_length..];
+    }
+    parts.push(remaining.trim().to_string());
+    parts.retain(|part| !part.is_empty());
     if parts.is_empty() {
         vec![String::new()]
     } else {
@@ -530,19 +738,22 @@ fn summary_parts(summary: &str, line_break_chars: &[char]) -> Vec<String> {
 }
 
 fn template_heading(mut dates: impl Iterator<Item = NaiveDate>) -> String {
-    let Some(first_date) = dates.next() else {
+    let mut counts = BTreeMap::new();
+    for date in dates.by_ref() {
+        *counts.entry((date.year(), date.month())).or_insert(0usize) += 1;
+    }
+    let Some((&(year, month), &count)) = counts.iter().next() else {
         return "Keine Termine".to_string();
     };
-    let last_date = dates.last().unwrap_or(first_date);
-    if first_date.year() == last_date.year() && first_date.month() == last_date.month() {
-        format!("{} {}", german_month(first_date.month()), first_date.year())
-    } else {
-        format!(
-            "{} - {}",
-            first_date.format("%d.%m.%Y"),
-            last_date.format("%d.%m.%Y")
-        )
+    let mut selected = (year, month);
+    let mut selected_count = count;
+    for (&year_month, &month_count) in counts.iter().skip(1) {
+        if month_count > selected_count {
+            selected = year_month;
+            selected_count = month_count;
+        }
     }
+    format!("{} {}", german_month(selected.1), selected.0)
 }
 
 fn german_month(month: u32) -> &'static str {
@@ -586,14 +797,125 @@ mod tests {
     }
 
     #[test]
-    fn template_heading_uses_dates_of_rendered_events() {
+    fn template_heading_uses_month_with_most_events_and_breaks_ties_early() {
         let january = NaiveDate::from_ymd_opt(2027, 1, 3).unwrap();
-        assert_eq!(template_heading([january].into_iter()), "Januar 2027");
+        let february = NaiveDate::from_ymd_opt(2027, 2, 2).unwrap();
         assert_eq!(
-            template_heading([january, NaiveDate::from_ymd_opt(2027, 2, 2).unwrap()].into_iter()),
-            "03.01.2027 - 02.02.2027"
+            template_heading([january, february, january].into_iter()),
+            "Januar 2027"
+        );
+        assert_eq!(
+            template_heading([january, february, february].into_iter()),
+            "Februar 2027"
+        );
+        assert_eq!(
+            template_heading([february, january].into_iter()),
+            "Januar 2027"
         );
         assert_eq!(template_heading([].into_iter()), "Keine Termine");
+    }
+
+    #[test]
+    fn output_size_converts_centimeters_and_dpi_to_pixels() {
+        assert_eq!(
+            output_size_from_cm(Some(20.0), Some(12.0), Some(300)).unwrap(),
+            Some(OutputSize {
+                width_px: 2362,
+                height_px: 1417,
+                dpi: 300,
+            })
+        );
+        assert_eq!(
+            output_size_from_cm(Some(21.0), Some(29.7), Some(600)).unwrap(),
+            Some(OutputSize {
+                width_px: 4961,
+                height_px: 7016,
+                dpi: 600,
+            })
+        );
+        assert_eq!(output_size_from_cm(None, None, None).unwrap(), None);
+        assert!(output_size_from_cm(Some(20.0), None, Some(300)).is_err());
+        assert!(output_size_from_cm(Some(0.0), Some(12.0), Some(300)).is_err());
+        assert!(output_size_from_cm(Some(f32::INFINITY), Some(12.0), Some(300)).is_err());
+        assert!(output_size_from_cm(Some(20.0), Some(12.0), Some(0)).is_err());
+        assert!(output_size_from_cm(Some(100.0), Some(100.0), Some(300)).is_err());
+    }
+
+    #[test]
+    fn output_canvas_has_exact_size_without_distorting_content() {
+        let image = RgbImage::from_pixel(4, 2, Rgb([0, 0, 0]));
+        let canvas = fit_to_canvas(
+            image,
+            OutputSize {
+                width_px: 6,
+                height_px: 6,
+                dpi: 300,
+            },
+        )
+        .unwrap();
+        assert_eq!(canvas.dimensions(), (6, 6));
+        assert_eq!(canvas.get_pixel(0, 0), &Rgb([255, 255, 255]));
+        assert_eq!(canvas.get_pixel(2, 2), &Rgb([0, 0, 0]));
+    }
+
+    #[test]
+    fn renderer_crops_unused_width_and_honors_configured_canvas() {
+        let start = get_timestamp_localized("20270103T093000Z".to_string()).unwrap();
+        let event = Event {
+            summary: "Short title".to_string(),
+            start: start.clone(),
+            end: start + Duration::hours(1),
+            all_day: false,
+            location: String::new(),
+            status: String::new(),
+        };
+        let path =
+            std::env::temp_dir().join(format!("ics2csv4all-render-{}.png", std::process::id()));
+        let path = path.to_string_lossy().into_owned();
+        write_template_png(
+            &path,
+            std::slice::from_ref(&event),
+            &[],
+            Rgb([68, 114, 196]),
+            &["/".to_string()],
+            31.5,
+            None,
+        )
+        .unwrap();
+        let cropped = image::open(&path).unwrap();
+        assert!(cropped.width() < ((TABLE_RIGHT - TABLE_LEFT) * OUTPUT_SCALE) as u32);
+        std::fs::remove_file(&path).unwrap();
+
+        write_template_png(
+            &path,
+            &[event],
+            &[],
+            Rgb([68, 114, 196]),
+            &["/".to_string()],
+            31.5,
+            Some(OutputSize {
+                width_px: 2000,
+                height_px: 1200,
+                dpi: 300,
+            }),
+        )
+        .unwrap();
+        let rendered = image::open(&path).unwrap();
+        assert_eq!((rendered.width(), rendered.height()), (2000, 1200));
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn png_stores_requested_dpi_metadata() {
+        let image = RgbImage::from_pixel(2, 1, Rgb([0, 0, 0]));
+        let mut encoded = Vec::new();
+        encode_png_with_dpi(&image, &mut encoded, 300).unwrap();
+        let decoder = png::Decoder::new(std::io::Cursor::new(encoded));
+        let reader = decoder.read_info().unwrap();
+        let dimensions = reader.info().pixel_dims.unwrap();
+        assert_eq!(dimensions.xppu, 11_811);
+        assert_eq!(dimensions.yppu, 11_811);
+        assert_eq!(dimensions.unit, png::Unit::Meter);
     }
 
     #[test]
@@ -622,13 +944,21 @@ mod tests {
     }
 
     #[test]
-    fn configured_characters_split_event_titles() {
+    fn configured_strings_split_event_titles_literally() {
         assert_eq!(
-            summary_parts("Featured event / Topic", &['/']),
+            summary_parts("Featured event / Topic", &["/".to_string()]),
             vec!["Featured event".to_string(), "Topic".to_string()]
         );
-        assert_eq!(summary_parts("A - B/C", &['-', '/']), ["A", "B", "C"]);
-        assert_eq!(summary_parts("/", &['/']), [""]);
+        assert_eq!(
+            summary_parts("Name I Topic", &[" I ".to_string()]),
+            ["Name", "Topic"]
+        );
+        assert_eq!(
+            summary_parts("A - B/C", &["-".to_string(), "/".to_string()]),
+            ["A", "B", "C"]
+        );
+        assert_eq!(summary_parts("/", &["/".to_string()]), [""]);
+        assert_eq!(summary_parts("A", &[String::new()]), ["A"]);
     }
 
     #[test]

@@ -20,6 +20,17 @@ fn main() {
         eprintln!("Ungültige Schriftgröße in config.json: {error}");
         return;
     }
+    let output_size = match export::output_size_from_cm(
+        config.output_width_cm,
+        config.output_height_cm,
+        config.output_dpi,
+    ) {
+        Ok(output_size) => output_size,
+        Err(error) => {
+            eprintln!("Ungültige PNG-Größe in config.json: {error}");
+            return;
+        }
+    };
     let highlight_color = match export::parse_highlight_color(&config.highlight_color) {
         Ok(color) => color,
         Err(error) => {
@@ -75,6 +86,7 @@ fn main() {
         highlight_color,
         &config.line_break_chars,
         config.font_size,
+        output_size,
     ) {
         eprintln!("PNG konnte nicht erstellt werden: {error}");
         return;
