@@ -20,12 +20,11 @@ fn main() {
         eprintln!("Ungültige Schriftgröße in config.json: {error}");
         return;
     }
-    let output_size = match export::output_size_from_cm(config.output_width_cm, config.output_dpi) {
-        Ok(output_size) => output_size,
-        Err(error) => {
-            eprintln!("Ungültige PNG-Größe in config.json: {error}");
-            return;
-        }
+    if let Err(error) =
+        export::validate_output_dimensions(config.output_width_cm, config.column_gap_cm)
+    {
+        eprintln!("Ungültige SVG-Abmessungen in config.json: {error}");
+        return;
     };
     let highlight_color = match export::parse_highlight_color(&config.highlight_color) {
         Ok(color) => color,
@@ -75,16 +74,17 @@ fn main() {
         eprintln!("CSV konnte nicht geschrieben werden: {error}");
         return;
     }
-    if let Err(error) = export::write_template_png(
-        "output.png",
+    if let Err(error) = export::write_schedule_svg(
+        "output.svg",
         &events,
         &config.highlight_terms,
         highlight_color,
         &config.line_break_chars,
         config.font_size,
-        output_size,
+        config.output_width_cm,
+        config.column_gap_cm,
     ) {
-        eprintln!("PNG konnte nicht erstellt werden: {error}");
+        eprintln!("SVG konnte nicht erstellt werden: {error}");
         return;
     }
 
@@ -94,10 +94,10 @@ fn main() {
         Err(error) => eprintln!("CSV konnte nicht geöffnet werden: {error}"),
         _ => {}
     }
-    match open::that("output.png") {
-        Ok(status) if status.success() => println!("PNG file opened."),
-        Ok(status) => eprintln!("PNG viewer exited with status {status}"),
-        Err(error) => eprintln!("PNG konnte nicht geöffnet werden: {error}"),
+    match open::that("output.svg") {
+        Ok(status) if status.success() => println!("SVG file opened."),
+        Ok(status) => eprintln!("SVG viewer exited with status {status}"),
+        Err(error) => eprintln!("SVG konnte nicht geöffnet werden: {error}"),
     }
 
     confirm_with_enter();

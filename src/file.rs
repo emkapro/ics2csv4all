@@ -17,8 +17,10 @@ pub mod json {
         pub line_break_chars: Vec<String>,
         #[serde(default = "default_font_size")]
         pub font_size: f32,
-        pub output_width_cm: Option<f32>,
-        pub output_dpi: Option<u32>,
+        #[serde(default = "default_output_width_cm")]
+        pub output_width_cm: f32,
+        #[serde(default = "default_column_gap_cm")]
+        pub column_gap_cm: f32,
     }
 
     fn default_highlight_terms() -> Vec<String> {
@@ -35,6 +37,14 @@ pub mod json {
 
     fn default_font_size() -> f32 {
         31.5
+    }
+
+    fn default_output_width_cm() -> f32 {
+        21.0
+    }
+
+    fn default_column_gap_cm() -> f32 {
+        0.5
     }
 
     pub fn read_config() -> Result<Config, Box<dyn Error>> {
@@ -60,18 +70,18 @@ pub mod json {
             assert_eq!(config.highlight_color, "#4472C4");
             assert_eq!(config.line_break_chars, ["/"]);
             assert_eq!(config.font_size, 31.5);
-            assert_eq!(config.output_width_cm, None);
-            assert_eq!(config.output_dpi, None);
+            assert_eq!(config.output_width_cm, 21.0);
+            assert_eq!(config.column_gap_cm, 0.5);
 
             let config: Config = serde_json::from_str(
-                r##"{"cal_url":"https://example.invalid","highlight_terms":["Meeting"],"highlight_color":"#12aBcD","line_break_chars":["|"," I "],"font_size":24.0,"output_width_cm":20.0,"output_dpi":300}"##,
+                r##"{"cal_url":"https://example.invalid","highlight_terms":["Meeting"],"highlight_color":"#12aBcD","line_break_chars":["|"," I "],"font_size":24.0,"output_width_cm":20.0,"column_gap_cm":0.7}"##,
             )
             .unwrap();
             assert_eq!(config.highlight_terms, ["Meeting"]);
             assert_eq!(config.highlight_color, "#12aBcD");
             assert_eq!(config.line_break_chars, ["|", " I "]);
-            assert_eq!(config.output_width_cm, Some(20.0));
-            assert_eq!(config.output_dpi, Some(300));
+            assert_eq!(config.output_width_cm, 20.0);
+            assert_eq!(config.column_gap_cm, 0.7);
             assert_eq!(config.font_size, 24.0);
         }
     }

@@ -1,43 +1,21 @@
-use std::{
-    collections::BTreeMap,
-    error::Error,
-    fs::File,
-    io::{self, BufWriter},
-};
+use std::{collections::BTreeMap, error::Error, fmt::Write as FmtWrite, io};
 
-use ab_glyph::{FontArc, PxScale};
+use ab_glyph::{Font, FontArc, PxScale, ScaleFont};
 use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveDate, NaiveDateTime, TimeZone};
-use image::{Rgb, RgbImage};
-use imageproc::{
-    drawing::{draw_filled_rect_mut, draw_text_mut, text_size},
-    rect::Rect,
-};
+use imageproc::drawing::text_size;
 
 use crate::helper::calendar::{get_short_weekday, get_timestamp_localized};
 
-const TABLE_LEFT: i32 = 105;
 const TABLE_RIGHT: i32 = 1131;
-const TABLE_TOP: i32 = 202;
 const TABLE_BOTTOM: i32 = 1140;
-const TEMPLATE_WIDTH: u32 = 1241;
-const TEMPLATE_HEIGHT: u32 = 1754;
+const CANVAS_WIDTH: f32 = 1241.0;
 const BODY_TOP: i32 = 208;
-const DATE_X: i32 = 110;
-const COLUMN_GAP: i32 = 4;
+const WEEKDAY_X: i32 = 110;
 const RIGHT_PADDING: i32 = 12;
 const MAX_LINE_HEIGHT: i32 = 36;
 const SEPARATOR_PADDING: i32 = 4;
 const GROUP_GAP: i32 = SEPARATOR_PADDING * 2 + 1;
-const OUTPUT_SCALE: i32 = 2;
-const MAX_OUTPUT_SIDE: u32 = 16_384;
-const MAX_OUTPUT_PIXELS: u64 = 40_000_000;
-const MIN_OUTPUT_SCALE: f64 = 0.5;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct OutputSize {
-    pub width_px: u32,
-    pub dpi: u32,
-}
+const SVG_FONT_FAMILY: &str = "Arial, Liberation Sans, sans-serif";
 
 #[derive(Clone, Debug)]
 pub struct Event {
@@ -192,37 +170,16 @@ fn invalid_data(message: impl Into<String>) -> Box<dyn Error> {
     Box::new(io::Error::new(io::ErrorKind::InvalidData, message.into()))
 }
 
-pub fn output_size_from_cm(
-    width_cm: Option<f32>,
-    dpi: Option<u32>,
-) -> Result<Option<OutputSize>, Box<dyn Error>> {
-    let (Some(width_cm), Some(dpi)) = (width_cm, dpi) else {
-        if width_cm.is_none() && dpi.is_none() {
-            return Ok(None);
-        }
-        return Err(invalid_data(
-            "Breite und DPI müssen gemeinsam angegeben werden",
-        ));
-    };
-
+pub fn validate_output_dimensions(width_cm: f32, column_gap_cm: f32) -> Result<(), Box<dyn Error>> {
     if !width_cm.is_finite() || width_cm <= 0.0 {
+        return Err(invalid_data("SVG-Breite muss positiv und endlich sein"));
+    }
+    if !column_gap_cm.is_finite() || column_gap_cm < 0.0 || column_gap_cm >= width_cm {
         return Err(invalid_data(
-            "Breite muss ein positiver Zentimeterwert sein",
+            "Spaltenabstand muss mindestens 0 und kleiner als die SVG-Breite sein",
         ));
     }
-    if !(1..=2400).contains(&dpi) {
-        return Err(invalid_data("DPI muss zwischen 1 und 2400 liegen"));
-    }
-
-    let width_px = (f64::from(width_cm) / 2.54 * f64::from(dpi)).round();
-    if width_px < 1.0 || width_px > f64::from(MAX_OUTPUT_SIDE) {
-        return Err(invalid_data(
-            "PNG-Abmessungen überschreiten die zulässige Größe",
-        ));
-    }
-
-    let width_px = width_px as u32;
-    Ok(Some(OutputSize { width_px, dpi }))
+    Ok(())
 }
 
 pub fn write_csv(path: &str, events: &[Event]) -> Result<(), Box<dyn Error>> {
@@ -265,34 +222,39 @@ pub fn write_csv(path: &str, events: &[Event]) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-pub fn write_template_png(
+pub fn write_schedule_svg(
     output_path: &str,
     events: &[Event],
     highlight_terms: &[String],
-    highlight_color: Rgb<u8>,
+    highlight_color: [u8; 3],
     line_break_chars: &[String],
     font_size: f32,
-    output_size: Option<OutputSize>,
+    output_width_cm: f32,
+    column_gap_cm: f32,
 ) -> Result<(), Box<dyn Error>> {
     validate_font_size(font_size)?;
-    let mut image = image::imageops::resize(
-        &RgbImage::from_pixel(TEMPLATE_WIDTH, TEMPLATE_HEIGHT, Rgb([255, 255, 255])),
-        TEMPLATE_WIDTH * OUTPUT_SCALE as u32,
-        TEMPLATE_HEIGHT * OUTPUT_SCALE as u32,
-        image::imageops::FilterType::Lanczos3,
-    );
+    validate_output_dimensions(output_width_cm, column_gap_cm)?;
 
+    // Liberation Sans is metrically compatible with Arial and can be bundled for stable layout.
     let regular_font = FontArc::try_from_slice(include_bytes!(
         "../template/fonts/LiberationSans-Regular.ttf"
     ))?;
     let bold_font =
         FontArc::try_from_slice(include_bytes!("../template/fonts/LiberationSans-Bold.ttf"))?;
-    let layout_scale = PxScale::from(font_size * OUTPUT_SCALE as f32);
-    let date_width = layout_width(text_size(layout_scale, &regular_font, "Mi 31.12.").0);
-    let time_width = layout_width(text_size(layout_scale, &regular_font, "23:59").0);
-    let time_x = DATE_X + date_width + COLUMN_GAP;
-    let summary_x = time_x + time_width + COLUMN_GAP;
-    let max_text_width = ((TABLE_RIGHT - summary_x - RIGHT_PADDING) * OUTPUT_SCALE) as u32;
+    let layout_scale = PxScale::from(font_size);
+    let gap = column_gap_units(column_gap_cm, output_width_cm);
+    let weekday_width = text_size(layout_scale, &regular_font, "Mi").0 as f32;
+    let date_x = WEEKDAY_X as f32 + weekday_width + gap;
+    let date_width = text_size(layout_scale, &regular_font, "31.12").0 as f32;
+    let time_width = text_size(layout_scale, &regular_font, "23:59").0 as f32;
+    let time_x = date_x + date_width + gap;
+    let summary_x = time_x + time_width + gap;
+    let max_text_width = (TABLE_RIGHT as f32 - summary_x - RIGHT_PADDING as f32)
+        .max(0.0)
+        .floor() as u32;
+    if max_text_width == 0 {
+        return Err(invalid_data("Spaltenabstand lässt keinen Platz für Titel"));
+    }
 
     let mut grouped: BTreeMap<NaiveDate, Vec<&Event>> = BTreeMap::new();
     for event in events {
@@ -301,25 +263,6 @@ pub fn write_template_png(
             .or_default()
             .push(event);
     }
-
-    draw_filled_rect_mut(
-        &mut image,
-        Rect::at(103 * OUTPUT_SCALE, 140 * OUTPUT_SCALE)
-            .of_size((250 * OUTPUT_SCALE) as u32, (40 * OUTPUT_SCALE) as u32),
-        Rgb([255, 255, 255]),
-    );
-    draw_filled_rect_mut(
-        &mut image,
-        Rect::at(
-            (TABLE_LEFT - 2) * OUTPUT_SCALE,
-            (TABLE_TOP - 3) * OUTPUT_SCALE,
-        )
-        .of_size(
-            ((TABLE_RIGHT - TABLE_LEFT + 4) * OUTPUT_SCALE) as u32,
-            ((TABLE_BOTTOM - TABLE_TOP + 6) * OUTPUT_SCALE) as u32,
-        ),
-        Rgb([255, 255, 255]),
-    );
 
     let groups = grouped.len().max(1) as i32;
     let lines = grouped
@@ -346,45 +289,49 @@ pub fn write_template_png(
     let line_height = MAX_LINE_HEIGHT.min((available_height - groups * GROUP_GAP) / lines);
     if line_height < 17 {
         return Err(invalid_data(
-            "Zu viele Termine für die einseitige PNG-Vorlage; bitte Zeitraum verkleinern",
+            "Zu viele Termine für das einseitige SVG; bitte Zeitraum verkleinern",
         ));
     }
-    let render_font_size = font_size.min(line_height as f32);
-    let black = Rgb([0, 0, 0]);
+    let font_height_ratio = [&regular_font, &bold_font]
+        .into_iter()
+        .map(|font| {
+            let metrics = font.as_scaled(layout_scale);
+            (metrics.ascent() - metrics.descent()) / font_size
+        })
+        .fold(1.0_f32, f32::max);
+    let render_font_size = font_size.min(line_height as f32 / font_height_ratio);
+    let black = "#000000";
+    let highlight_color = svg_color(highlight_color);
 
     let range_title = template_heading(events.iter().map(|event| event.start.naive_local().date()));
-    draw_text_mut(
-        &mut image,
-        black,
-        110 * OUTPUT_SCALE,
-        148 * OUTPUT_SCALE,
-        PxScale::from(render_font_size * OUTPUT_SCALE as f32),
-        &bold_font,
-        &range_title,
-    );
-
-    let table_right = content_right(
-        events,
-        &range_title,
-        highlight_terms,
-        &regular_font,
-        &bold_font,
-        line_break_chars,
-        font_size,
+    let title_top = 148.0;
+    let mut contents = String::new();
+    append_svg_text(
+        &mut contents,
+        WEEKDAY_X as f32,
+        title_top,
         render_font_size,
-        summary_x,
-        max_text_width,
-    );
+        &bold_font,
+        "700",
+        black,
+        &range_title,
+    )?;
+
+    let view_bottom;
     if grouped.is_empty() {
-        draw_text_mut(
-            &mut image,
-            black,
-            summary_x * OUTPUT_SCALE,
-            BODY_TOP * OUTPUT_SCALE,
-            PxScale::from(render_font_size * OUTPUT_SCALE as f32),
+        let message_top = BODY_TOP as f32;
+        let message = "Keine Termine im gewählten Zeitraum.";
+        append_svg_text(
+            &mut contents,
+            summary_x,
+            message_top,
+            render_font_size,
             &regular_font,
-            "Keine Termine im gewählten Zeitraum.",
-        );
+            "400",
+            black,
+            message,
+        )?;
+        view_bottom = text_bottom(message_top, render_font_size, &regular_font);
     } else {
         let mut y = BODY_TOP;
         for (date, day_events) in grouped {
@@ -402,190 +349,162 @@ pub fn write_template_png(
                     max_text_width,
                 );
                 for (index, line) in lines.iter().enumerate() {
-                    let text_y = y + ((line_height as f32 - render_font_size) / 2.0).round() as i32;
+                    let line_y = y as f32;
                     if index == 0 {
                         if event_index == 0 {
-                            draw_text_mut(
-                                &mut image,
-                                black,
-                                DATE_X * OUTPUT_SCALE,
-                                text_y * OUTPUT_SCALE,
-                                PxScale::from(render_font_size * OUTPUT_SCALE as f32),
-                                &regular_font,
-                                &format!(
-                                    "{} {}.",
-                                    get_short_weekday(event.start.clone()),
-                                    date.format("%d.%m")
+                            append_svg_text(
+                                &mut contents,
+                                WEEKDAY_X as f32,
+                                centered_text_top(
+                                    line_y,
+                                    line_height as f32,
+                                    render_font_size,
+                                    &regular_font,
                                 ),
-                            );
+                                render_font_size,
+                                &regular_font,
+                                "400",
+                                black,
+                                &get_short_weekday(event.start.clone()),
+                            )?;
+                            append_svg_text(
+                                &mut contents,
+                                date_x,
+                                centered_text_top(
+                                    line_y,
+                                    line_height as f32,
+                                    render_font_size,
+                                    &regular_font,
+                                ),
+                                render_font_size,
+                                &regular_font,
+                                "400",
+                                black,
+                                &date.format("%d.%m").to_string(),
+                            )?;
                         }
                         if !event.all_day {
-                            draw_text_mut(
-                                &mut image,
-                                black,
-                                time_x * OUTPUT_SCALE,
-                                text_y * OUTPUT_SCALE,
-                                PxScale::from(render_font_size * OUTPUT_SCALE as f32),
+                            append_svg_text(
+                                &mut contents,
+                                time_x,
+                                centered_text_top(
+                                    line_y,
+                                    line_height as f32,
+                                    render_font_size,
+                                    &regular_font,
+                                ),
+                                render_font_size,
                                 &regular_font,
+                                "400",
+                                black,
                                 &event.start.format("%H:%M").to_string(),
-                            );
+                            )?;
                         }
                     }
-                    let color = if is_highlighted {
-                        highlight_color
+                    let (color, weight, font) = if is_highlighted {
+                        (highlight_color.as_str(), "700", &bold_font)
                     } else {
-                        black
+                        (black, "400", &regular_font)
                     };
-                    let font = if is_highlighted {
-                        &bold_font
-                    } else {
-                        &regular_font
-                    };
-                    draw_text_mut(
-                        &mut image,
-                        color,
-                        summary_x * OUTPUT_SCALE,
-                        text_y * OUTPUT_SCALE,
-                        PxScale::from(render_font_size * OUTPUT_SCALE as f32),
+                    append_svg_text(
+                        &mut contents,
+                        summary_x,
+                        centered_text_top(line_y, line_height as f32, render_font_size, font),
+                        render_font_size,
                         font,
+                        weight,
+                        color,
                         line,
-                    );
+                    )?;
                     y += line_height;
                 }
             }
-            draw_horizontal_rule(
-                &mut image,
-                TABLE_LEFT,
-                y + SEPARATOR_PADDING,
-                table_right,
-                black,
-            );
+            let rule_y = y + SEPARATOR_PADDING;
+            writeln!(
+                contents,
+                "<line x1=\"{WEEKDAY_X}\" y1=\"{rule_y}\" x2=\"{:.2}\" y2=\"{rule_y}\" stroke=\"{black}\" stroke-width=\"1\" />",
+                CANVAS_WIDTH + WEEKDAY_X as f32 - 0.5,
+            )?;
             y += GROUP_GAP;
         }
         if y > TABLE_BOTTOM {
-            return Err(invalid_data("Termine überschreiten den Tabellenbereich"));
+            return Err(invalid_data(
+                "Termine überschreiten den SVG-Tabellenbereich",
+            ));
         }
+        view_bottom = (y - GROUP_GAP + SEPARATOR_PADDING + 1) as f32;
     }
 
-    let table_x = if events.is_empty() {
-        None
-    } else {
-        Some((
-            (TABLE_LEFT * OUTPUT_SCALE) as u32,
-            ((table_right + 1) * OUTPUT_SCALE) as u32,
-        ))
-    };
-    let mut image = crop_to_content(image, table_x)?;
-    if let Some(output_size) = output_size {
-        image = scale_to_width(image, output_size)?;
-        image = crop_vertical_to_content(image)?;
-        save_png_with_dpi(&image, output_path, output_size.dpi)?;
-    } else {
-        image.save(output_path)?;
-    }
+    let view_top = title_top;
+    let view_height = view_bottom - view_top;
+    let output_height_cm = view_height * output_width_cm / CANVAS_WIDTH;
+    let mut svg = String::new();
+    writeln!(
+        svg,
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{output_width_cm:.3}cm\" height=\"{output_height_cm:.3}cm\" viewBox=\"0 {view_top:.2} {CANVAS_WIDTH:.0} {view_height:.2}\" version=\"1.1\">"
+    )?;
+    writeln!(svg, "<rect x=\"0\" y=\"{view_top:.2}\" width=\"{CANVAS_WIDTH:.0}\" height=\"{view_height:.2}\" fill=\"#ffffff\" />")?;
+    writeln!(svg, "<g transform=\"translate(-{WEEKDAY_X} 0)\">")?;
+    svg.push_str(&contents);
+    svg.push_str("</g>\n");
+    svg.push_str("</svg>\n");
+    std::fs::write(output_path, svg)?;
     Ok(())
 }
 
-fn layout_width(width_px: u32) -> i32 {
-    width_px.div_ceil(OUTPUT_SCALE as u32) as i32
-}
-
-fn content_right(
-    events: &[Event],
-    heading: &str,
-    highlight_terms: &[String],
-    regular_font: &FontArc,
-    bold_font: &FontArc,
-    line_break_chars: &[String],
+fn append_svg_text(
+    svg: &mut String,
+    x: f32,
+    top: f32,
     font_size: f32,
-    render_font_size: f32,
-    summary_x: i32,
-    max_text_width: u32,
-) -> i32 {
-    let scale = PxScale::from(render_font_size * OUTPUT_SCALE as f32);
-    let heading_right = 110 + layout_width(text_size(scale, bold_font, heading).0);
-    let summary_right = events
-        .iter()
-        .flat_map(|event| {
-            let font = if is_highlighted(&event.summary, highlight_terms) {
-                bold_font
-            } else {
-                regular_font
-            };
-            render_lines(
-                &event.summary,
-                font,
-                line_break_chars,
-                font_size,
-                max_text_width,
-            )
-            .into_iter()
-            .map(move |line| summary_x + layout_width(text_size(scale, font, &line).0))
-        })
-        .max()
-        .unwrap_or(summary_x);
-    (heading_right.max(summary_right).max(summary_x) + RIGHT_PADDING).min(TABLE_RIGHT)
+    font: &FontArc,
+    weight: &str,
+    color: &str,
+    text: &str,
+) -> Result<(), std::fmt::Error> {
+    let scaled_font = font.as_scaled(PxScale::from(font_size));
+    let baseline = top + scaled_font.ascent();
+    writeln!(
+        svg,
+        "<text x=\"{x:.2}\" y=\"{baseline:.2}\" font-family=\"{SVG_FONT_FAMILY}\" font-size=\"{font_size:.2}\" font-weight=\"{weight}\" fill=\"{color}\">{}</text>",
+        escape_xml(text)
+    )
 }
 
-fn scale_to_width(image: RgbImage, output_size: OutputSize) -> Result<RgbImage, Box<dyn Error>> {
-    let scale = f64::from(output_size.width_px) / f64::from(image.width());
-    if scale < MIN_OUTPUT_SCALE {
-        return Err(invalid_data(
-            "PNG-Zielformat ist für lesbare Termine zu klein",
-        ));
-    }
-    let width = output_size.width_px;
-    let height = (f64::from(image.height()) * scale).round();
-    if height < 1.0
-        || height > f64::from(MAX_OUTPUT_SIDE)
-        || f64::from(width) * height > MAX_OUTPUT_PIXELS as f64
-    {
-        return Err(invalid_data(
-            "PNG-Abmessungen überschreiten die zulässige Größe",
-        ));
-    }
-    let height = height as u32;
-    let resized =
-        image::imageops::resize(&image, width, height, image::imageops::FilterType::Lanczos3);
-    Ok(resized)
+fn text_bottom(top: f32, font_size: f32, font: &FontArc) -> f32 {
+    let metrics = font.as_scaled(PxScale::from(font_size));
+    top + metrics.ascent() - metrics.descent()
 }
 
-fn crop_vertical_to_content(image: RgbImage) -> Result<RgbImage, Box<dyn Error>> {
-    let mut top = image.height();
-    let mut bottom = 0;
-    for y in 0..image.height() {
-        if (0..image.width()).any(|x| *image.get_pixel(x, y) != Rgb([255, 255, 255])) {
-            top = top.min(y);
-            bottom = y;
+fn column_gap_units(gap_cm: f32, output_width_cm: f32) -> f32 {
+    gap_cm * CANVAS_WIDTH / output_width_cm
+}
+
+fn centered_text_top(line_top: f32, line_height: f32, font_size: f32, font: &FontArc) -> f32 {
+    let metrics = font.as_scaled(PxScale::from(font_size));
+    line_top + (line_height - metrics.ascent() + metrics.descent()) / 2.0
+}
+
+fn escape_xml(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => escaped.push_str("&amp;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            '"' => escaped.push_str("&quot;"),
+            '\'' => escaped.push_str("&apos;"),
+            character if !character.is_control() || matches!(character, '\t' | '\n' | '\r') => {
+                escaped.push(character)
+            }
+            _ => escaped.push('\u{fffd}'),
         }
     }
-    if top == image.height() {
-        return Err(invalid_data("PNG-Tabelle enthält keine sichtbaren Inhalte"));
-    }
-    Ok(image::imageops::crop_imm(&image, 0, top, image.width(), bottom - top + 1).to_image())
+    escaped
 }
 
-fn save_png_with_dpi(image: &RgbImage, output_path: &str, dpi: u32) -> Result<(), Box<dyn Error>> {
-    let file = BufWriter::new(File::create(output_path)?);
-    encode_png_with_dpi(image, file, dpi)
-}
-
-fn encode_png_with_dpi<W: std::io::Write>(
-    image: &RgbImage,
-    writer: W,
-    dpi: u32,
-) -> Result<(), Box<dyn Error>> {
-    let mut encoder = png::Encoder::new(writer, image.width(), image.height());
-    encoder.set_color(png::ColorType::Rgb);
-    encoder.set_depth(png::BitDepth::Eight);
-    let pixels_per_meter = (f64::from(dpi) / 0.0254).round() as u32;
-    encoder.set_pixel_dims(Some(png::PixelDimensions {
-        xppu: pixels_per_meter,
-        yppu: pixels_per_meter,
-        unit: png::Unit::Meter,
-    }));
-    encoder.write_header()?.write_image_data(image.as_raw())?;
-    Ok(())
+fn svg_color(color: [u8; 3]) -> String {
+    format!("#{:02X}{:02X}{:02X}", color[0], color[1], color[2])
 }
 
 pub fn validate_font_size(font_size: f32) -> Result<(), Box<dyn Error>> {
@@ -595,7 +514,7 @@ pub fn validate_font_size(font_size: f32) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-pub fn parse_highlight_color(value: &str) -> Result<Rgb<u8>, Box<dyn Error>> {
+pub fn parse_highlight_color(value: &str) -> Result<[u8; 3], Box<dyn Error>> {
     let Some(hex) = value.strip_prefix('#') else {
         return Err(invalid_data(
             "Farbe muss im Format #RRGGBB angegeben werden",
@@ -606,53 +525,11 @@ pub fn parse_highlight_color(value: &str) -> Result<Rgb<u8>, Box<dyn Error>> {
             "Farbe muss im Format #RRGGBB angegeben werden",
         ));
     }
-    Ok(Rgb([
+    Ok([
         u8::from_str_radix(&hex[0..2], 16)?,
         u8::from_str_radix(&hex[2..4], 16)?,
         u8::from_str_radix(&hex[4..6], 16)?,
-    ]))
-}
-
-fn draw_horizontal_rule(image: &mut RgbImage, left: i32, y: i32, right: i32, color: Rgb<u8>) {
-    draw_filled_rect_mut(
-        image,
-        Rect::at(left * OUTPUT_SCALE, y * OUTPUT_SCALE).of_size(
-            ((right - left + 1) * OUTPUT_SCALE) as u32,
-            OUTPUT_SCALE as u32,
-        ),
-        color,
-    );
-}
-
-fn crop_to_content(
-    image: RgbImage,
-    fixed_x: Option<(u32, u32)>,
-) -> Result<RgbImage, Box<dyn Error>> {
-    let (scan_left, scan_right) = fixed_x.unwrap_or((0, image.width()));
-    if scan_right > image.width() || scan_left >= scan_right {
-        return Err(invalid_data("Ungültiger PNG-Zuschnitt"));
-    }
-    let mut content_left = image.width();
-    let mut top = image.height();
-    let mut content_right = 0;
-    let mut bottom = 0;
-
-    for y in 0..image.height() {
-        for x in scan_left..scan_right {
-            if *image.get_pixel(x, y) != Rgb([255, 255, 255]) {
-                content_left = content_left.min(x);
-                top = top.min(y);
-                content_right = content_right.max(x);
-                bottom = bottom.max(y);
-            }
-        }
-    }
-
-    if top == image.height() {
-        return Err(invalid_data("PNG-Tabelle enthält keine sichtbaren Inhalte"));
-    }
-    let (left, right) = fixed_x.unwrap_or((content_left, content_right + 1));
-    Ok(image::imageops::crop_imm(&image, left, top, right - left, bottom - top + 1).to_image())
+    ])
 }
 
 fn is_highlighted(summary: &str, terms: &[String]) -> bool {
@@ -670,7 +547,7 @@ fn render_lines(
     font_size: f32,
     max_text_width: u32,
 ) -> Vec<String> {
-    let scale = PxScale::from(font_size * OUTPUT_SCALE as f32);
+    let scale = PxScale::from(font_size);
     let mut lines = Vec::new();
     for text in summary_parts(summary, line_break_chars) {
         let mut current = String::new();
@@ -817,60 +694,74 @@ mod tests {
     }
 
     #[test]
-    fn output_width_converts_centimeters_and_dpi_to_pixels() {
-        assert_eq!(
-            output_size_from_cm(Some(20.0), Some(300)).unwrap(),
-            Some(OutputSize {
-                width_px: 2362,
-                dpi: 300,
-            })
-        );
-        assert_eq!(
-            output_size_from_cm(Some(21.0), Some(600)).unwrap(),
-            Some(OutputSize {
-                width_px: 4961,
-                dpi: 600,
-            })
-        );
-        assert_eq!(output_size_from_cm(None, None).unwrap(), None);
-        assert!(output_size_from_cm(Some(20.0), None).is_err());
-        assert!(output_size_from_cm(Some(0.0), Some(300)).is_err());
-        assert!(output_size_from_cm(Some(f32::INFINITY), Some(300)).is_err());
-        assert!(output_size_from_cm(Some(20.0), Some(0)).is_err());
-        assert!(output_size_from_cm(Some(100.0), Some(600)).is_err());
+    fn svg_width_and_column_gap_are_validated_in_centimeters() {
+        assert!(validate_output_dimensions(21.0, 0.5).is_ok());
+        assert!(validate_output_dimensions(21.0, 0.0).is_ok());
+        assert!(validate_output_dimensions(0.0, 0.5).is_err());
+        assert!(validate_output_dimensions(f32::INFINITY, 0.5).is_err());
+        assert!(validate_output_dimensions(21.0, -0.1).is_err());
+        assert!(validate_output_dimensions(21.0, f32::NAN).is_err());
+        assert!(validate_output_dimensions(1.0, 1.0).is_err());
     }
 
     #[test]
-    fn output_width_scales_content_without_distorting_it() {
-        let image = RgbImage::from_pixel(4, 2, Rgb([0, 0, 0]));
-        let scaled = scale_to_width(
-            image,
-            OutputSize {
-                width_px: 6,
-                dpi: 300,
-            },
-        )
+    fn configured_column_gap_maps_to_the_requested_physical_distance() {
+        let user_units = column_gap_units(0.5, 21.0);
+        let physical_gap_cm = user_units * 21.0 / CANVAS_WIDTH;
+        assert!((physical_gap_cm - 0.5).abs() < 0.00001);
+    }
+
+    #[test]
+    fn text_is_centered_with_equal_clearance_above_and_below_separator() {
+        let font = FontArc::try_from_slice(include_bytes!(
+            "../template/fonts/LiberationSans-Regular.ttf"
+        ))
         .unwrap();
-        assert_eq!(scaled.dimensions(), (6, 3));
-        assert_eq!(scaled.get_pixel(0, 0), &Rgb([0, 0, 0]));
+        let line_top = 100.0;
+        let line_height = 36.0;
+        let font_size = 28.0;
+        let text_top = centered_text_top(line_top, line_height, font_size, &font);
+        let text_bottom = text_bottom(text_top, font_size, &font);
+        assert!((text_top - line_top - (line_top + line_height - text_bottom)).abs() < 0.001);
     }
 
     #[test]
-    fn vertical_crop_removes_only_outer_white_rows() {
-        let mut image = RgbImage::from_pixel(5, 8, Rgb([255, 255, 255]));
-        image.put_pixel(1, 2, Rgb([0, 0, 0]));
-        image.put_pixel(3, 5, Rgb([0, 0, 0]));
-        let cropped = crop_vertical_to_content(image).unwrap();
-        assert_eq!(cropped.dimensions(), (5, 4));
-        assert_eq!(cropped.get_pixel(1, 0), &Rgb([0, 0, 0]));
-        assert_eq!(cropped.get_pixel(3, 3), &Rgb([0, 0, 0]));
+    fn separator_keeps_clearance_from_text_at_different_font_sizes() {
+        let regular = FontArc::try_from_slice(include_bytes!(
+            "../template/fonts/LiberationSans-Regular.ttf"
+        ))
+        .unwrap();
+        let bold =
+            FontArc::try_from_slice(include_bytes!("../template/fonts/LiberationSans-Bold.ttf"))
+                .unwrap();
+
+        for font_size in [1.0, 31.5, 36.0] {
+            let scale = PxScale::from(font_size);
+            let font_height_ratio = [&regular, &bold]
+                .into_iter()
+                .map(|font| {
+                    let metrics = font.as_scaled(scale);
+                    (metrics.ascent() - metrics.descent()) / font_size
+                })
+                .fold(1.0_f32, f32::max);
+
+            for line_height in [17.0, 36.0] {
+                let render_font_size = font_size.min(line_height / font_height_ratio);
+                for font in [&regular, &bold] {
+                    let text_top = centered_text_top(100.0, line_height, render_font_size, font);
+                    let text_bottom = text_bottom(text_top, render_font_size, font);
+                    let separator_y = 100.0 + line_height + SEPARATOR_PADDING as f32;
+                    assert!(separator_y - text_bottom >= SEPARATOR_PADDING as f32 - 0.001);
+                }
+            }
+        }
     }
 
     #[test]
-    fn renderer_crops_unused_width_and_honors_configured_width() {
+    fn renderer_writes_selectable_arial_svg_with_configured_dimensions() {
         let start = get_timestamp_localized("20270103T093000Z".to_string()).unwrap();
         let event = Event {
-            summary: "Short title".to_string(),
+            summary: "Featured & <Topic>".to_string(),
             start: start.clone(),
             end: start + Duration::hours(1),
             all_day: false,
@@ -878,79 +769,47 @@ mod tests {
             status: String::new(),
         };
         let path =
-            std::env::temp_dir().join(format!("ics2csv4all-render-{}.png", std::process::id()));
+            std::env::temp_dir().join(format!("ics2csv4all-render-{}.svg", std::process::id()));
         let path = path.to_string_lossy().into_owned();
-        write_template_png(
-            &path,
-            std::slice::from_ref(&event),
-            &[],
-            Rgb([68, 114, 196]),
-            &["/".to_string()],
-            31.5,
-            None,
-        )
-        .unwrap();
-        let cropped = image::open(&path).unwrap();
-        assert!(cropped.width() < ((TABLE_RIGHT - TABLE_LEFT) * OUTPUT_SCALE) as u32);
-        std::fs::remove_file(&path).unwrap();
-
-        write_template_png(
+        write_schedule_svg(
             &path,
             &[event],
-            &[],
-            Rgb([68, 114, 196]),
+            &["Featured".to_string()],
+            [68, 114, 196],
             &["/".to_string()],
             31.5,
-            Some(OutputSize {
-                width_px: 2000,
-                dpi: 300,
-            }),
+            21.0,
+            0.5,
         )
         .unwrap();
-        let rendered = image::open(&path).unwrap().to_rgb8();
-        assert_eq!(rendered.width(), 2000);
-        assert!((0..rendered.width()).any(|x| *rendered.get_pixel(x, 0) != Rgb([255, 255, 255])));
-        assert!((0..rendered.width())
-            .any(|x| { *rendered.get_pixel(x, rendered.height() - 1) != Rgb([255, 255, 255]) }));
+        let svg = std::fs::read_to_string(&path).unwrap();
+        assert!(svg
+            .starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"21.000cm\" height=\""));
+        assert!(svg.contains("viewBox=\"0 148.00 1241 "));
+        assert!(svg.contains("<g transform=\"translate(-110 0)\">"));
+        assert!(svg.contains("x1=\"110\" y1=\""));
+        assert!(svg.contains("x2=\"1350.50\""));
+        assert!(svg.contains("font-family=\"Arial, Liberation Sans, sans-serif\""));
+        assert!(svg.contains("<text "));
+        assert!(svg.contains("Januar 2027"));
+        assert!(svg.contains(">So</text>"));
+        assert!(svg.contains(">03.01</text>"));
+        assert!(!svg.contains("So 03.01."));
+        assert!(svg.contains("Featured &amp; &lt;Topic&gt;"));
+        assert!(svg.contains("stroke=\"#000000\""));
+        assert!(svg.contains("fill=\"#4472C4\""));
+        assert!(svg.ends_with("</svg>\n"));
         std::fs::remove_file(path).unwrap();
     }
 
     #[test]
-    fn png_stores_requested_dpi_metadata() {
-        let image = RgbImage::from_pixel(2, 1, Rgb([0, 0, 0]));
-        let mut encoded = Vec::new();
-        encode_png_with_dpi(&image, &mut encoded, 300).unwrap();
-        let decoder = png::Decoder::new(std::io::Cursor::new(encoded));
-        let reader = decoder.read_info().unwrap();
-        let dimensions = reader.info().pixel_dims.unwrap();
-        assert_eq!(dimensions.xppu, 11_811);
-        assert_eq!(dimensions.yppu, 11_811);
-        assert_eq!(dimensions.unit, png::Unit::Meter);
-    }
-
-    #[test]
-    fn font_size_must_fit_the_template() {
+    fn font_size_must_fit_the_svg_layout() {
         assert!(validate_font_size(1.0).is_ok());
         assert!(validate_font_size(31.5).is_ok());
         assert!(validate_font_size(36.0).is_ok());
         assert!(validate_font_size(0.0).is_err());
         assert!(validate_font_size(36.1).is_err());
         assert!(validate_font_size(f32::NAN).is_err());
-    }
-
-    #[test]
-    fn crop_to_content_removes_white_margins() {
-        let mut image = RgbImage::from_pixel(10, 8, Rgb([255, 255, 255]));
-        image.put_pixel(3, 2, Rgb([0, 0, 0]));
-        image.put_pixel(7, 6, Rgb([165, 165, 165]));
-
-        let cropped = crop_to_content(image.clone(), None).unwrap();
-        assert_eq!(cropped.dimensions(), (5, 5));
-        assert_eq!(cropped.get_pixel(0, 0), &Rgb([0, 0, 0]));
-        assert_eq!(cropped.get_pixel(4, 4), &Rgb([165, 165, 165]));
-        let table = crop_to_content(image, Some((2, 8))).unwrap();
-        assert_eq!(table.dimensions(), (6, 5));
-        assert!(crop_to_content(RgbImage::from_pixel(1, 1, Rgb([255, 255, 255])), None).is_err());
     }
 
     #[test]
@@ -982,10 +841,7 @@ mod tests {
 
     #[test]
     fn parses_hex_highlight_colors_and_rejects_invalid_values() {
-        assert_eq!(
-            parse_highlight_color("#4472C4").unwrap(),
-            Rgb([68, 114, 196])
-        );
+        assert_eq!(parse_highlight_color("#4472C4").unwrap(), [68, 114, 196]);
         assert!(parse_highlight_color("4472C4").is_err());
         assert!(parse_highlight_color("#12FG00").is_err());
     }
