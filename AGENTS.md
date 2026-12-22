@@ -28,7 +28,7 @@ cargo test
 cargo build --release
 ```
 
-The output image overlays the date range's events onto the template. Keep the template coordinates, blue service text, gray date separators, and CSV columns consistent. Keep `Cargo.lock` tracked and commit it with dependency changes; update it whenever dependencies change.
+The output image overlays the date range's events onto the template. Keep the template coordinates, highlighted event text, gray date separators, and CSV columns consistent. Keep `Cargo.lock` tracked and commit it with dependency changes; update it whenever dependencies change.
 
 ## Runtime behavior
 
