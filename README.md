@@ -1,44 +1,34 @@
-# About "ics2csv4all"
-This is an exporter for online ics calendars written in Rust[^1]. 
-It downloads all appointments by the given time period and transfers the results into character/tab separated values (csv).
+# ics2csv4all
 
-# Background | Intention
-This is the Rust-Implementation of the older plain Windows Batch-Exporter [ics2csv4win](https://github.com/emkadoc/ics2csv4win).
+A Rust command-line tool that downloads an online ICS calendar and exports events in a selected date range to CSV and a schedule PNG.
 
-# Configuration
-1. Download executable file from [Releases-Page](https://github.com/emkadoc/ics2csv4all/releases)
-1. Create a configuration file named _**config.json**_ with the following initial content:
-   ```json
-   {
-    "cal_url" : "https://<domain>/<path_to_ics_file>"
-   }
-   ```
-1. Place the _**config.json**_ beside the executable file
+## Configuration
 
-Optional `highlight_terms` entries are case-insensitive substrings in event titles rendered in `highlight_color` (`#RRGGBB`). Each character in `line_break_chars` starts a new title line; the delimiter itself is omitted. For example:
+The application reads `config.json` from its **current working directory**. `cal_url` is required; the remaining settings are optional. This example matches the repository's current `config.json`:
 
 ```json
 {
   "cal_url": "https://<domain>/<path_to_ics_file>",
-  "highlight_terms": ["Gottesdienst", "Youth service"],
+  "highlight_terms": ["Featured"],
   "highlight_color": "#4472C4",
-  "line_break_chars": ["/", "|"],
+  "line_break_chars": ["/"],
   "font_size": 31.5
 }
 ```
 
-All four options are optional; when omitted, highlighting defaults to `Gottesdienst` in `#4472C4`, line breaks to `/`, and `font_size` to `31.5`. `font_size` sets the maximum table-text size and accepts values from `1` to `36`; it is reduced automatically when needed to fit all events on the page.
+- `highlight_terms`: Case-insensitive substrings in event titles to highlight. Default: `["Gottesdienst"]`.
+- `highlight_color`: Highlight color in `#RRGGBB` format. Default: `"#4472C4"`.
+- `line_break_chars`: Characters that split an event title into lines; the delimiter is omitted. Default: `["/"]`.
+- `font_size`: Maximum table-text size, from `1` to `36`. It is reduced as needed to fit the events on the one-page template. Default: `31.5`.
 
-The generated `output.png` is cropped tightly to the schedule table with no outer white margins; its width is 2054 pixels and its height depends on the rendered events. Its month heading uses the table font and size and is derived from the rendered events.
+## Usage
 
-# Usage
-1. Start the executable by double-klick executable file or run inside the terminal
-1. Please enter the time period to be exported by
-   1. Entering the start date and
-   2. Entering the end date
-1. The online ICS is downloaded; matching appointments are exported to `basic.csv` and overlaid on the bundled `template/template.png` as `output.png`.
-1. The CSV opens in the system editor; the PNG opens in the default image viewer. The CSV is removed after confirmation, while `output.png` remains available.
+1. Download the executable from the [Releases page](https://github.com/emkadoc/ics2csv4all/releases).
+2. Put `config.json` in the directory from which you will run the executable.
+3. Run the executable and enter the start and end dates when prompted.
 
-# Miscellaneous 
+The application downloads the calendar, writes `basic.csv` and `output.png` to the current working directory, and opens both files. The CSV contains the summary, sortable start time, start and end timestamps, location, and status. After you press Enter, `basic.csv` is deleted; `output.png` remains.
 
-[^1]: https://www.rust-lang.org/
+The PNG overlays events on the bundled schedule template. Its heading is derived from the rendered events, uses bold table text, and the image is cropped to the rendered content.
+
+This project is a Rust implementation of the older Windows batch exporter [ics2csv4win](https://github.com/emkadoc/ics2csv4win).
