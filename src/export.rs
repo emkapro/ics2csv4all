@@ -19,12 +19,15 @@ const TABLE_LEFT: i32 = 105;
 const TABLE_RIGHT: i32 = 1131;
 const TABLE_TOP: i32 = 202;
 const TABLE_BOTTOM: i32 = 1140;
+const TEMPLATE_WIDTH: u32 = 1241;
+const TEMPLATE_HEIGHT: u32 = 1754;
 const BODY_TOP: i32 = 208;
 const DATE_X: i32 = 110;
-const COLUMN_GAP: i32 = 12;
+const COLUMN_GAP: i32 = 4;
 const RIGHT_PADDING: i32 = 12;
 const MAX_LINE_HEIGHT: i32 = 36;
-const GROUP_GAP: i32 = 3;
+const SEPARATOR_PADDING: i32 = 4;
+const GROUP_GAP: i32 = SEPARATOR_PADDING * 2 + 1;
 const OUTPUT_SCALE: i32 = 2;
 const MAX_OUTPUT_SIDE: u32 = 16_384;
 const MAX_OUTPUT_PIXELS: u64 = 40_000_000;
@@ -33,7 +36,6 @@ const MIN_OUTPUT_SCALE: f64 = 0.5;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OutputSize {
     pub width_px: u32,
-    pub height_px: u32,
     pub dpi: u32,
 }
 
@@ -192,21 +194,20 @@ fn invalid_data(message: impl Into<String>) -> Box<dyn Error> {
 
 pub fn output_size_from_cm(
     width_cm: Option<f32>,
-    height_cm: Option<f32>,
     dpi: Option<u32>,
 ) -> Result<Option<OutputSize>, Box<dyn Error>> {
-    let (Some(width_cm), Some(height_cm), Some(dpi)) = (width_cm, height_cm, dpi) else {
-        if width_cm.is_none() && height_cm.is_none() && dpi.is_none() {
+    let (Some(width_cm), Some(dpi)) = (width_cm, dpi) else {
+        if width_cm.is_none() && dpi.is_none() {
             return Ok(None);
         }
         return Err(invalid_data(
-            "Breite, Höhe und DPI müssen gemeinsam angegeben werden",
+            "Breite und DPI müssen gemeinsam angegeben werden",
         ));
     };
 
-    if !width_cm.is_finite() || !height_cm.is_finite() || width_cm <= 0.0 || height_cm <= 0.0 {
+    if !width_cm.is_finite() || width_cm <= 0.0 {
         return Err(invalid_data(
-            "Breite und Höhe müssen positive Zentimeterwerte sein",
+            "Breite muss ein positiver Zentimeterwert sein",
         ));
     }
     if !(1..=2400).contains(&dpi) {
@@ -214,28 +215,14 @@ pub fn output_size_from_cm(
     }
 
     let width_px = (f64::from(width_cm) / 2.54 * f64::from(dpi)).round();
-    let height_px = (f64::from(height_cm) / 2.54 * f64::from(dpi)).round();
-    if width_px < 1.0
-        || height_px < 1.0
-        || width_px > f64::from(MAX_OUTPUT_SIDE)
-        || height_px > f64::from(MAX_OUTPUT_SIDE)
-    {
+    if width_px < 1.0 || width_px > f64::from(MAX_OUTPUT_SIDE) {
         return Err(invalid_data(
             "PNG-Abmessungen überschreiten die zulässige Größe",
         ));
     }
 
     let width_px = width_px as u32;
-    let height_px = height_px as u32;
-    if u64::from(width_px) * u64::from(height_px) > MAX_OUTPUT_PIXELS {
-        return Err(invalid_data("PNG überschreitet die zulässige Pixelanzahl"));
-    }
-
-    Ok(Some(OutputSize {
-        width_px,
-        height_px,
-        dpi,
-    }))
+    Ok(Some(OutputSize { width_px, dpi }))
 }
 
 pub fn write_csv(path: &str, events: &[Event]) -> Result<(), Box<dyn Error>> {
@@ -288,14 +275,10 @@ pub fn write_template_png(
     output_size: Option<OutputSize>,
 ) -> Result<(), Box<dyn Error>> {
     validate_font_size(font_size)?;
-    let template = image::load_from_memory(include_bytes!("../template/template.png"))?.to_rgb8();
-    if template.width() < TABLE_RIGHT as u32 || template.height() < TABLE_BOTTOM as u32 {
-        return Err(invalid_data("PNG-Vorlage hat unerwartete Abmessungen"));
-    }
     let mut image = image::imageops::resize(
-        &template,
-        template.width() * OUTPUT_SCALE as u32,
-        template.height() * OUTPUT_SCALE as u32,
+        &RgbImage::from_pixel(TEMPLATE_WIDTH, TEMPLATE_HEIGHT, Rgb([255, 255, 255])),
+        TEMPLATE_WIDTH * OUTPUT_SCALE as u32,
+        TEMPLATE_HEIGHT * OUTPUT_SCALE as u32,
         image::imageops::FilterType::Lanczos3,
     );
 
@@ -368,7 +351,6 @@ pub fn write_template_png(
     }
     let render_font_size = font_size.min(line_height as f32);
     let black = Rgb([0, 0, 0]);
-    let separator = Rgb([165, 165, 165]);
 
     let range_title = template_heading(events.iter().map(|event| event.start.naive_local().date()));
     draw_text_mut(
@@ -420,13 +402,14 @@ pub fn write_template_png(
                     max_text_width,
                 );
                 for (index, line) in lines.iter().enumerate() {
+                    let text_y = y + ((line_height as f32 - render_font_size) / 2.0).round() as i32;
                     if index == 0 {
                         if event_index == 0 {
                             draw_text_mut(
                                 &mut image,
                                 black,
                                 DATE_X * OUTPUT_SCALE,
-                                y * OUTPUT_SCALE,
+                                text_y * OUTPUT_SCALE,
                                 PxScale::from(render_font_size * OUTPUT_SCALE as f32),
                                 &regular_font,
                                 &format!(
@@ -441,7 +424,7 @@ pub fn write_template_png(
                                 &mut image,
                                 black,
                                 time_x * OUTPUT_SCALE,
-                                y * OUTPUT_SCALE,
+                                text_y * OUTPUT_SCALE,
                                 PxScale::from(render_font_size * OUTPUT_SCALE as f32),
                                 &regular_font,
                                 &event.start.format("%H:%M").to_string(),
@@ -462,7 +445,7 @@ pub fn write_template_png(
                         &mut image,
                         color,
                         summary_x * OUTPUT_SCALE,
-                        y * OUTPUT_SCALE,
+                        text_y * OUTPUT_SCALE,
                         PxScale::from(render_font_size * OUTPUT_SCALE as f32),
                         font,
                         line,
@@ -470,7 +453,13 @@ pub fn write_template_png(
                     y += line_height;
                 }
             }
-            draw_horizontal_rule(&mut image, TABLE_LEFT, y - 2, table_right, separator);
+            draw_horizontal_rule(
+                &mut image,
+                TABLE_LEFT,
+                y + SEPARATOR_PADDING,
+                table_right,
+                black,
+            );
             y += GROUP_GAP;
         }
         if y > TABLE_BOTTOM {
@@ -488,7 +477,8 @@ pub fn write_template_png(
     };
     let mut image = crop_to_content(image, table_x)?;
     if let Some(output_size) = output_size {
-        image = fit_to_canvas(image, output_size)?;
+        image = scale_to_width(image, output_size)?;
+        image = crop_vertical_to_content(image)?;
         save_png_with_dpi(&image, output_path, output_size.dpi)?;
     } else {
         image.save(output_path)?;
@@ -537,31 +527,42 @@ fn content_right(
     (heading_right.max(summary_right).max(summary_x) + RIGHT_PADDING).min(TABLE_RIGHT)
 }
 
-fn fit_to_canvas(image: RgbImage, output_size: OutputSize) -> Result<RgbImage, Box<dyn Error>> {
-    let scale = (f64::from(output_size.width_px) / f64::from(image.width()))
-        .min(f64::from(output_size.height_px) / f64::from(image.height()));
+fn scale_to_width(image: RgbImage, output_size: OutputSize) -> Result<RgbImage, Box<dyn Error>> {
+    let scale = f64::from(output_size.width_px) / f64::from(image.width());
     if scale < MIN_OUTPUT_SCALE {
         return Err(invalid_data(
             "PNG-Zielformat ist für lesbare Termine zu klein",
         ));
     }
-    let width = (f64::from(image.width()) * scale)
-        .round()
-        .clamp(1.0, f64::from(output_size.width_px)) as u32;
-    let height = (f64::from(image.height()) * scale)
-        .round()
-        .clamp(1.0, f64::from(output_size.height_px)) as u32;
+    let width = output_size.width_px;
+    let height = (f64::from(image.height()) * scale).round();
+    if height < 1.0
+        || height > f64::from(MAX_OUTPUT_SIDE)
+        || f64::from(width) * height > MAX_OUTPUT_PIXELS as f64
+    {
+        return Err(invalid_data(
+            "PNG-Abmessungen überschreiten die zulässige Größe",
+        ));
+    }
+    let height = height as u32;
     let resized =
         image::imageops::resize(&image, width, height, image::imageops::FilterType::Lanczos3);
-    let mut canvas = RgbImage::from_pixel(
-        output_size.width_px,
-        output_size.height_px,
-        Rgb([255, 255, 255]),
-    );
-    let x = (output_size.width_px - width) / 2;
-    let y = (output_size.height_px - height) / 2;
-    image::imageops::overlay(&mut canvas, &resized, i64::from(x), i64::from(y));
-    Ok(canvas)
+    Ok(resized)
+}
+
+fn crop_vertical_to_content(image: RgbImage) -> Result<RgbImage, Box<dyn Error>> {
+    let mut top = image.height();
+    let mut bottom = 0;
+    for y in 0..image.height() {
+        if (0..image.width()).any(|x| *image.get_pixel(x, y) != Rgb([255, 255, 255])) {
+            top = top.min(y);
+            bottom = y;
+        }
+    }
+    if top == image.height() {
+        return Err(invalid_data("PNG-Tabelle enthält keine sichtbaren Inhalte"));
+    }
+    Ok(image::imageops::crop_imm(&image, 0, top, image.width(), bottom - top + 1).to_image())
 }
 
 fn save_png_with_dpi(image: &RgbImage, output_path: &str, dpi: u32) -> Result<(), Box<dyn Error>> {
@@ -816,50 +817,57 @@ mod tests {
     }
 
     #[test]
-    fn output_size_converts_centimeters_and_dpi_to_pixels() {
+    fn output_width_converts_centimeters_and_dpi_to_pixels() {
         assert_eq!(
-            output_size_from_cm(Some(20.0), Some(12.0), Some(300)).unwrap(),
+            output_size_from_cm(Some(20.0), Some(300)).unwrap(),
             Some(OutputSize {
                 width_px: 2362,
-                height_px: 1417,
                 dpi: 300,
             })
         );
         assert_eq!(
-            output_size_from_cm(Some(21.0), Some(29.7), Some(600)).unwrap(),
+            output_size_from_cm(Some(21.0), Some(600)).unwrap(),
             Some(OutputSize {
                 width_px: 4961,
-                height_px: 7016,
                 dpi: 600,
             })
         );
-        assert_eq!(output_size_from_cm(None, None, None).unwrap(), None);
-        assert!(output_size_from_cm(Some(20.0), None, Some(300)).is_err());
-        assert!(output_size_from_cm(Some(0.0), Some(12.0), Some(300)).is_err());
-        assert!(output_size_from_cm(Some(f32::INFINITY), Some(12.0), Some(300)).is_err());
-        assert!(output_size_from_cm(Some(20.0), Some(12.0), Some(0)).is_err());
-        assert!(output_size_from_cm(Some(100.0), Some(100.0), Some(300)).is_err());
+        assert_eq!(output_size_from_cm(None, None).unwrap(), None);
+        assert!(output_size_from_cm(Some(20.0), None).is_err());
+        assert!(output_size_from_cm(Some(0.0), Some(300)).is_err());
+        assert!(output_size_from_cm(Some(f32::INFINITY), Some(300)).is_err());
+        assert!(output_size_from_cm(Some(20.0), Some(0)).is_err());
+        assert!(output_size_from_cm(Some(100.0), Some(600)).is_err());
     }
 
     #[test]
-    fn output_canvas_has_exact_size_without_distorting_content() {
+    fn output_width_scales_content_without_distorting_it() {
         let image = RgbImage::from_pixel(4, 2, Rgb([0, 0, 0]));
-        let canvas = fit_to_canvas(
+        let scaled = scale_to_width(
             image,
             OutputSize {
                 width_px: 6,
-                height_px: 6,
                 dpi: 300,
             },
         )
         .unwrap();
-        assert_eq!(canvas.dimensions(), (6, 6));
-        assert_eq!(canvas.get_pixel(0, 0), &Rgb([255, 255, 255]));
-        assert_eq!(canvas.get_pixel(2, 2), &Rgb([0, 0, 0]));
+        assert_eq!(scaled.dimensions(), (6, 3));
+        assert_eq!(scaled.get_pixel(0, 0), &Rgb([0, 0, 0]));
     }
 
     #[test]
-    fn renderer_crops_unused_width_and_honors_configured_canvas() {
+    fn vertical_crop_removes_only_outer_white_rows() {
+        let mut image = RgbImage::from_pixel(5, 8, Rgb([255, 255, 255]));
+        image.put_pixel(1, 2, Rgb([0, 0, 0]));
+        image.put_pixel(3, 5, Rgb([0, 0, 0]));
+        let cropped = crop_vertical_to_content(image).unwrap();
+        assert_eq!(cropped.dimensions(), (5, 4));
+        assert_eq!(cropped.get_pixel(1, 0), &Rgb([0, 0, 0]));
+        assert_eq!(cropped.get_pixel(3, 3), &Rgb([0, 0, 0]));
+    }
+
+    #[test]
+    fn renderer_crops_unused_width_and_honors_configured_width() {
         let start = get_timestamp_localized("20270103T093000Z".to_string()).unwrap();
         let event = Event {
             summary: "Short title".to_string(),
@@ -895,13 +903,15 @@ mod tests {
             31.5,
             Some(OutputSize {
                 width_px: 2000,
-                height_px: 1200,
                 dpi: 300,
             }),
         )
         .unwrap();
-        let rendered = image::open(&path).unwrap();
-        assert_eq!((rendered.width(), rendered.height()), (2000, 1200));
+        let rendered = image::open(&path).unwrap().to_rgb8();
+        assert_eq!(rendered.width(), 2000);
+        assert!((0..rendered.width()).any(|x| *rendered.get_pixel(x, 0) != Rgb([255, 255, 255])));
+        assert!((0..rendered.width())
+            .any(|x| { *rendered.get_pixel(x, rendered.height() - 1) != Rgb([255, 255, 255]) }));
         std::fs::remove_file(path).unwrap();
     }
 
