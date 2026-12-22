@@ -13,7 +13,7 @@ jobs:
     runs-on: ${{ matrix.os }} # Define the operating system on which the job runs
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest] # Define the operating system matrix
+        os: [ubuntu-latest, windows-latest] # macOS temporarily disabled
         arch: [x86_64] # Define the architecture matrix
 
     steps:
@@ -72,6 +72,7 @@ jobs:
 
       # Download build artifacts for macOS x86_64 platform
       - name: Download artifact (macOS-x86_64)
+        if: ${{ false }} # Temporarily disabled; set to true to re-enable macOS releases
         uses: actions/download-artifact@v4
         with:
           name: macos-latest-ics2csv4all
@@ -109,6 +110,7 @@ jobs:
 
       # Upload macOS x86_64 build artifact to the release page
       - name: Upload macOS x86_64 artifact
+        if: ${{ false }} # Temporarily disabled; set to true to re-enable macOS releases
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # Authenticate using GitHub token

@@ -14,7 +14,7 @@
 - `mock/mock.ics`: local ICS fixture used by tests.
 - `template/template.png`: schedule background embedded in the executable; keep its dimensions and layout unchanged.
 - `template/fonts/`: bundled Liberation Sans fonts embedded in the executable.
-- `.github/workflows/build.yml`: release build and upload for x86_64 Linux, macOS, and Windows when a `v*` tag is pushed.
+- `.github/workflows/build.yml`: release build and upload for x86_64 Linux and Windows when a `v*` tag is pushed; macOS releases are temporarily disabled.
 
 ## Development
 
