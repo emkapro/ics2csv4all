@@ -197,4 +197,35 @@ DTSTART:20270131T083000Z
 DTEND:20270131T093000Z
 SUMMARY:Featured event
 END:VEVENT
+BEGIN:VEVENT
+UID:width-probe-short@example.invalid
+DTSTAMP:20261221T000000Z
+DTSTART:20270131T100000Z
+DTEND:20270131T110000Z
+SUMMARY:Width probe - short
+END:VEVENT
+BEGIN:VEVENT
+UID:width-probe-medium@example.invalid
+DTSTAMP:20261221T000000Z
+DTSTART:20270131T110000Z
+DTEND:20270131T120000Z
+SUMMARY:Width probe - medium-length calendar entry
+END:VEVENT
+BEGIN:VEVENT
+UID:width-probe-long@example.invalid
+DTSTAMP:20261221T000000Z
+DTSTART:20270131T120000Z
+DTEND:20270131T130000Z
+SUMMARY:Width probe - event title deliberately sized to test column width
+END:VEVENT
+BEGIN:VEVENT
+UID:width-probe-extra-long@example.invalid
+DTSTAMP:20261221T000000Z
+DTSTART:20270131T130000Z
+DTEND:20270131T140000Z
+SUMMARY:Width probe - exceptionally long calendar event description,
+  written to test wrapping across several lines without losing a single
+  word from the SVG schedule when the configured page width leaves
+  additional room available
+END:VEVENT
 END:VCALENDAR
