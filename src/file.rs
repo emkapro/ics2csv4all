@@ -20,7 +20,7 @@ pub mod json {
     }
 
     fn default_highlight_terms() -> Vec<String> {
-        vec!["Gottesdienst".to_string()]
+        vec!["Featured".to_string()]
     }
 
     fn default_highlight_color() -> String {
@@ -54,7 +54,7 @@ pub mod json {
         fn config_options_have_defaults_and_accept_overrides() {
             let config: Config =
                 serde_json::from_str(r#"{"cal_url":"https://example.invalid"}"#).unwrap();
-            assert_eq!(config.highlight_terms, ["Gottesdienst"]);
+            assert_eq!(config.highlight_terms, ["Featured"]);
             assert_eq!(config.highlight_color, "#4472C4");
             assert_eq!(config.line_break_chars, ['/']);
             assert_eq!(config.font_size, 31.5);

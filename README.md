@@ -16,7 +16,7 @@ The application reads `config.json` from its **current working directory**. `cal
 }
 ```
 
-- `highlight_terms`: Case-insensitive substrings in event titles to highlight. Default: `["Gottesdienst"]`.
+- `highlight_terms`: Case-insensitive substrings in event titles to highlight. Default: `["Featured"]`.
 - `highlight_color`: Highlight color in `#RRGGBB` format. Default: `"#4472C4"`.
 - `line_break_chars`: Characters that split an event title into lines; the delimiter is omitted. Default: `["/"]`.
 - `font_size`: Maximum table-text size, from `1` to `36`. It is reduced as needed to fit the events on the one-page template. Default: `31.5`.
