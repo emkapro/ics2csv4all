@@ -1,28 +1,34 @@
-# About "ics2csv4win"
-This is an exporter for online ics calendars written in Rust[^1]. 
-It downloads all appointments by the given time period and transfers the results into character/tab separated values (csv).
+# ics2csv4all
 
-# Background | Intention
-This is the Rust-Implementation of the older plain Windows Batch-Exporter [ics2csv4win](https://github.com/emkadoc/ics2csv4win).
+A Rust command-line tool that downloads an online ICS calendar and exports events in a selected date range to CSV and a schedule PNG.
 
-# Configuration
-1. Download executable file from [Releases-Page](https://github.com/emkadoc/ics2csv4all/releases)
-1. Create a configuration file named _**config.json**_ with the following initial content:
-   ```json
-   {
-    "cal_url" : "https://<domain>/<path_to_ics_file>"
-   }
-   ```
-1. Place the _**config.json**_ beside the executable file
+## Configuration
 
-# Usage
-1. Start the executable by double-klick executable file or run inside the terminal
-1. Please enter the time period to be exported by
-   1. Entering the start date and
-   2. Entering the end date
-1. The online ics will be downloaded and the results will be presented in the systems editor
-1. You can copy the results e.g. into excel for further processing
+The application reads `config.json` from its **current working directory**. `cal_url` is required; the remaining settings are optional. This example matches the repository's current `config.json`:
 
-# Miscellaneous 
+```json
+{
+  "cal_url": "https://<domain>/<path_to_ics_file>",
+  "highlight_terms": ["Featured"],
+  "highlight_color": "#4472C4",
+  "line_break_chars": ["/"],
+  "font_size": 31.5
+}
+```
 
-[^1]: https://www.rust-lang.org/
+- `highlight_terms`: Case-insensitive substrings in event titles to highlight. Default: `["Featured"]`.
+- `highlight_color`: Highlight color in `#RRGGBB` format. Default: `"#4472C4"`.
+- `line_break_chars`: Characters that split an event title into lines; the delimiter is omitted. Default: `["/"]`.
+- `font_size`: Maximum table-text size, from `1` to `36`. It is reduced as needed to fit the events on the one-page template. Default: `31.5`.
+
+## Usage
+
+1. Download the executable from the [Releases page](https://github.com/emkapro/ics2csv4all/releases).
+2. Put `config.json` in the directory from which you will run the executable.
+3. Run the executable and enter the start and end dates when prompted.
+
+The application downloads the calendar, writes `basic.csv` and `output.png` to the current working directory, and opens both files. The CSV contains the summary, sortable start time, start and end timestamps, location, and status. After you press Enter, `basic.csv` is deleted; `output.png` remains.
+
+The PNG overlays events on the bundled schedule template. Its heading is derived from the rendered events, uses bold table text, and the image is cropped to the rendered content.
+
+This project is a Rust implementation of the older Windows batch exporter [ics2csv4win](https://github.com/emkapro/ics2csv4win).
