@@ -28,7 +28,7 @@ cargo test
 cargo build --release
 ```
 
-The output image overlays the date range's events onto the template. Keep the template coordinates, blue service text, gray date separators, and CSV columns consistent. Update `Cargo.lock` when dependencies change.
+The output image overlays the date range's events onto the template. Keep the template coordinates, blue service text, gray date separators, and CSV columns consistent. `Cargo.lock` is intentionally ignored by `.gitignore`; never force-add or commit it, including when dependencies change. Cargo may regenerate it while running checks; leave it ignored.
 
 ## Runtime behavior
 
