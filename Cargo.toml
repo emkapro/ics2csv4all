@@ -1,6 +1,6 @@
 [package]
 name = "ics2csv4all"
-version = "24.10.1"
+version = "2026.12.1"
 edition = "2021"
 
 [dependencies]
