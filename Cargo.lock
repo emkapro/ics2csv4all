@@ -456,7 +456,7 @@ dependencies = [
 
 [[package]]
 name = "ics2csv4all"
-version = "2026.12.3"
+version = "2026.12.4"
 dependencies = [
  "ab_glyph",
  "chrono",
