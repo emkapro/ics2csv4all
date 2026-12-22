@@ -23,7 +23,7 @@ The application reads `config.json` from its **current working directory**. `cal
 
 ## Usage
 
-1. Download the executable from the [Releases page](https://github.com/emkadoc/ics2csv4all/releases).
+1. Download the executable from the [Releases page](https://github.com/emkapro/ics2csv4all/releases).
 2. Put `config.json` in the directory from which you will run the executable.
 3. Run the executable and enter the start and end dates when prompted.
 
@@ -31,4 +31,4 @@ The application downloads the calendar, writes `basic.csv` and `output.png` to t
 
 The PNG overlays events on the bundled schedule template. Its heading is derived from the rendered events, uses bold table text, and the image is cropped to the rendered content.
 
-This project is a Rust implementation of the older Windows batch exporter [ics2csv4win](https://github.com/emkadoc/ics2csv4win).
+This project is a Rust implementation of the older Windows batch exporter [ics2csv4win](https://github.com/emkapro/ics2csv4win).

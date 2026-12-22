@@ -34,7 +34,7 @@ pub mod cli {
     pub fn get_header(cal_url: String) {
         println!("____________________________________________________________");
         println!("                                                            ");
-        print!("emkadoc/ics2csv4all                                 v");
+        print!("emkapro/ics2csv4all                                 v");
         println!(env!("CARGO_PKG_VERSION"));
         println!("____________________________________________________________");
         println!("                                                            ");
