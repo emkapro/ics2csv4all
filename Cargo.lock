@@ -485,7 +485,7 @@ dependencies = [
 
 [[package]]
 name = "ics2csv4all"
-version = "24.10.1"
+version = "2026.12.1"
 dependencies = [
  "ab_glyph",
  "chrono",
@@ -494,6 +494,7 @@ dependencies = [
  "image",
  "imageproc",
  "open",
+ "png",
  "reqwest",
  "serde",
  "serde_json",
