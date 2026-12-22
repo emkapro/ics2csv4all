@@ -1,23 +1,25 @@
 pub mod cli {
-    use std::io::{self};
     use chrono::{DateTime, FixedOffset, ParseError};
+    use std::io::{self};
 
-    use crate::{error::ui::parse_error, helper::{calendar::get_timestamp_localized, output::splitted_by_sub_len}};
+    use crate::{
+        error::ui::parse_error,
+        helper::{calendar::get_timestamp_localized, output::splitted_by_sub_len},
+    };
 
-    pub fn get_input(prompt: &str) -> String{
-        println!("{}",prompt);
+    pub fn get_input(prompt: &str) -> String {
+        println!("{}", prompt);
         let mut input = String::new();
         match io::stdin().read_line(&mut input) {
-            Ok(_goes_into_input_above) => {},
-            Err(_no_updates_is_fine) => {},
+            Ok(_goes_into_input_above) => {}
+            Err(_no_updates_is_fine) => {}
         }
         input.trim().to_string()
     }
 
     pub fn get_input_desired_date(text: String) -> Result<DateTime<FixedOffset>, ParseError> {
-
         let date_start: String = get_input(&text);
-        let date_time_start  = date_start.replace("-", "") + "T000000Z";
+        let date_time_start = date_start.replace("-", "") + "T000000Z";
         let desired_date_start = match get_timestamp_localized(date_time_start.to_owned()) {
             Ok(date) => date,
             Err(error) => {
@@ -34,12 +36,12 @@ pub mod cli {
         println!("                                                            ");
         print!("emkadoc/ics2csv4all                                 v");
         println!(env!("CARGO_PKG_VERSION"));
-        println!("____________________________________________________________"); 
+        println!("____________________________________________________________");
         println!("                                                            ");
         println!("Online-Kalender:                                            ");
         splitted_by_sub_len(cal_url, 60);
-        println!("____________________________________________________________"); 
-        println!("                                                            ");       
+        println!("____________________________________________________________");
+        println!("                                                            ");
         println!("-Bitte nachfolgend die zu exportierende Zeitspanne eingeben-");
         println!("                                                            ");
     }
@@ -50,5 +52,4 @@ pub mod cli {
         let result = io::stdin().read_line(&mut input);
         let _ = result.is_ok();
     }
-
 }
