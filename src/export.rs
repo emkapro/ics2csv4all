@@ -6,13 +6,11 @@ use imageproc::drawing::text_size;
 
 use crate::helper::calendar::{get_short_weekday, get_timestamp_localized};
 
-const TABLE_RIGHT: i32 = 1131;
-const TABLE_BOTTOM: i32 = 1140;
 const CANVAS_WIDTH: f32 = 1241.0;
 const BODY_TOP: i32 = 208;
 const WEEKDAY_X: i32 = 110;
 const RIGHT_PADDING: i32 = 12;
-const MAX_LINE_HEIGHT: i32 = 36;
+const MAX_CONFIGURED_FONT_SIZE: f32 = 63.0;
 const SEPARATOR_PADDING: i32 = 4;
 const GROUP_GAP: i32 = SEPARATOR_PADDING * 2 + 1;
 const SVG_FONT_FAMILY: &str = "Arial, Liberation Sans, sans-serif";
@@ -243,16 +241,14 @@ pub fn write_schedule_svg(
         FontArc::try_from_slice(include_bytes!("../template/fonts/LiberationSans-Bold.ttf"))?;
     let layout_scale = PxScale::from(font_size);
     let gap = column_gap_units(column_gap_cm, output_width_cm);
-    let weekday_width = text_size(layout_scale, &regular_font, "Mi").0 as f32;
-    let date_x = WEEKDAY_X as f32 + weekday_width + gap;
-    let date_width = text_size(layout_scale, &regular_font, "31.12").0 as f32;
-    let time_width = text_size(layout_scale, &regular_font, "23:59").0 as f32;
-    let time_x = date_x + date_width + gap;
-    let summary_x = time_x + time_width + gap;
-    let max_text_width = (TABLE_RIGHT as f32 - summary_x - RIGHT_PADDING as f32)
-        .max(0.0)
-        .floor() as u32;
-    if max_text_width == 0 {
+    let configured_weekday_width = text_size(layout_scale, &regular_font, "Mi").0 as f32;
+    let configured_date_x = WEEKDAY_X as f32 + configured_weekday_width + gap;
+    let configured_date_width = text_size(layout_scale, &regular_font, "31.12").0 as f32;
+    let configured_time_width = text_size(layout_scale, &regular_font, "23:59").0 as f32;
+    let configured_time_x = configured_date_x + configured_date_width + gap;
+    let configured_summary_x = configured_time_x + configured_time_width + gap;
+    let configured_max_text_width = max_summary_width(configured_summary_x);
+    if configured_max_text_width == 0 {
         return Err(invalid_data("Spaltenabstand lässt keinen Platz für Titel"));
     }
 
@@ -264,34 +260,6 @@ pub fn write_schedule_svg(
             .push(event);
     }
 
-    let groups = grouped.len().max(1) as i32;
-    let lines = grouped
-        .values()
-        .flat_map(|day| day.iter())
-        .map(|event| {
-            let font = if is_highlighted(&event.summary, highlight_terms) {
-                &bold_font
-            } else {
-                &regular_font
-            };
-            render_lines(
-                &event.summary,
-                font,
-                line_break_chars,
-                font_size,
-                max_text_width,
-            )
-            .len() as i32
-        })
-        .sum::<i32>()
-        .max(1);
-    let available_height = TABLE_BOTTOM - BODY_TOP - 8;
-    let line_height = MAX_LINE_HEIGHT.min((available_height - groups * GROUP_GAP) / lines);
-    if line_height < 17 {
-        return Err(invalid_data(
-            "Zu viele Termine für das einseitige SVG; bitte Zeitraum verkleinern",
-        ));
-    }
     let font_height_ratio = [&regular_font, &bold_font]
         .into_iter()
         .map(|font| {
@@ -299,7 +267,16 @@ pub fn write_schedule_svg(
             (metrics.ascent() - metrics.descent()) / font_size
         })
         .fold(1.0_f32, f32::max);
-    let render_font_size = font_size.min(line_height as f32 / font_height_ratio);
+    let render_font_size = font_size;
+    let line_height = (render_font_size * font_height_ratio).ceil().max(17.0) as i32;
+    let render_scale = PxScale::from(render_font_size);
+    let weekday_width = text_size(render_scale, &regular_font, "Mi").0 as f32;
+    let date_x = WEEKDAY_X as f32 + weekday_width + gap;
+    let date_width = text_size(render_scale, &regular_font, "31.12").0 as f32;
+    let time_width = text_size(render_scale, &regular_font, "23:59").0 as f32;
+    let time_x = date_x + date_width + gap;
+    let summary_x = time_x + time_width + gap;
+    let max_text_width = max_summary_width(summary_x);
     let black = "#000000";
     let highlight_color = svg_color(highlight_color);
 
@@ -337,17 +314,26 @@ pub fn write_schedule_svg(
         for (date, day_events) in grouped {
             for (event_index, event) in day_events.iter().enumerate() {
                 let is_highlighted = is_highlighted(&event.summary, highlight_terms);
+                let font = if is_highlighted {
+                    &bold_font
+                } else {
+                    &regular_font
+                };
                 let lines = render_lines(
                     &event.summary,
-                    if is_highlighted {
-                        &bold_font
-                    } else {
-                        &regular_font
-                    },
+                    font,
                     line_break_chars,
-                    font_size,
+                    render_font_size,
                     max_text_width,
                 );
+                if lines
+                    .iter()
+                    .any(|line| text_size(render_scale, font, line).0 > max_text_width)
+                {
+                    return Err(invalid_data(
+                        "Einzelnes Wort passt nicht in die Titelspalte",
+                    ));
+                }
                 for (index, line) in lines.iter().enumerate() {
                     let line_y = y as f32;
                     if index == 0 {
@@ -416,21 +402,22 @@ pub fn write_schedule_svg(
                         color,
                         line,
                     )?;
-                    y += line_height;
+                    y = y
+                        .checked_add(line_height)
+                        .ok_or_else(|| invalid_data("SVG-Höhe ist zu groß"))?;
                 }
             }
-            let rule_y = y + SEPARATOR_PADDING;
+            let rule_y = y
+                .checked_add(SEPARATOR_PADDING)
+                .ok_or_else(|| invalid_data("SVG-Höhe ist zu groß"))?;
             writeln!(
                 contents,
                 "<line x1=\"{WEEKDAY_X}\" y1=\"{rule_y}\" x2=\"{:.2}\" y2=\"{rule_y}\" stroke=\"{black}\" stroke-width=\"1\" />",
                 CANVAS_WIDTH + WEEKDAY_X as f32 - 0.5,
             )?;
-            y += GROUP_GAP;
-        }
-        if y > TABLE_BOTTOM {
-            return Err(invalid_data(
-                "Termine überschreiten den SVG-Tabellenbereich",
-            ));
+            y = y
+                .checked_add(GROUP_GAP)
+                .ok_or_else(|| invalid_data("SVG-Höhe ist zu groß"))?;
         }
         view_bottom = (y - GROUP_GAP + SEPARATOR_PADDING + 1) as f32;
     }
@@ -464,9 +451,17 @@ fn append_svg_text(
 ) -> Result<(), std::fmt::Error> {
     let scaled_font = font.as_scaled(PxScale::from(font_size));
     let baseline = top + scaled_font.ascent();
+    let length_attributes = if text.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " textLength=\"{}\" lengthAdjust=\"spacingAndGlyphs\"",
+            text_size(PxScale::from(font_size), font, text).0
+        )
+    };
     writeln!(
         svg,
-        "<text x=\"{x:.2}\" y=\"{baseline:.2}\" font-family=\"{SVG_FONT_FAMILY}\" font-size=\"{font_size:.2}\" font-weight=\"{weight}\" fill=\"{color}\">{}</text>",
+        "<text x=\"{x:.2}\" y=\"{baseline:.2}\" font-family=\"{SVG_FONT_FAMILY}\" font-size=\"{font_size:.2}\" font-weight=\"{weight}\" fill=\"{color}\"{length_attributes}>{}</text>",
         escape_xml(text)
     )
 }
@@ -478,6 +473,12 @@ fn text_bottom(top: f32, font_size: f32, font: &FontArc) -> f32 {
 
 fn column_gap_units(gap_cm: f32, output_width_cm: f32) -> f32 {
     gap_cm * CANVAS_WIDTH / output_width_cm
+}
+
+fn max_summary_width(summary_x: f32) -> u32 {
+    (CANVAS_WIDTH + WEEKDAY_X as f32 - summary_x - RIGHT_PADDING as f32)
+        .max(0.0)
+        .floor() as u32
 }
 
 fn centered_text_top(line_top: f32, line_height: f32, font_size: f32, font: &FontArc) -> f32 {
@@ -508,8 +509,8 @@ fn svg_color(color: [u8; 3]) -> String {
 }
 
 pub fn validate_font_size(font_size: f32) -> Result<(), Box<dyn Error>> {
-    if !(1.0..=MAX_LINE_HEIGHT as f32).contains(&font_size) {
-        return Err(invalid_data("Schriftgröße muss zwischen 1 und 36 liegen"));
+    if !(1.0..=MAX_CONFIGURED_FONT_SIZE).contains(&font_size) {
+        return Err(invalid_data("Schriftgröße muss zwischen 1 und 63 liegen"));
     }
     Ok(())
 }
@@ -564,13 +565,7 @@ fn render_lines(
             if !current.is_empty() {
                 lines.push(std::mem::take(&mut current));
             }
-            for character in word.chars() {
-                let candidate = format!("{current}{character}");
-                if !current.is_empty() && text_size(scale, font, &candidate).0 > max_text_width {
-                    lines.push(std::mem::take(&mut current));
-                }
-                current.push(character);
-            }
+            current = word.to_string();
         }
         if !current.is_empty() {
             lines.push(current);
@@ -663,7 +658,7 @@ mod tests {
         let end = get_timestamp_localized("20270131T000000Z".to_string()).unwrap();
         let events = events_in_range(ics, &start, &end).unwrap();
 
-        assert_eq!(events.len(), 27);
+        assert_eq!(events.len(), 31);
         assert!(events.iter().any(|event| {
             event.start.naive_local().date() == NaiveDate::from_ymd_opt(2027, 1, 31).unwrap()
         }));
@@ -790,6 +785,7 @@ mod tests {
         assert!(svg.contains("x1=\"110\" y1=\""));
         assert!(svg.contains("x2=\"1350.50\""));
         assert!(svg.contains("font-family=\"Arial, Liberation Sans, sans-serif\""));
+        assert!(svg.contains("lengthAdjust=\"spacingAndGlyphs\""));
         assert!(svg.contains("<text "));
         assert!(svg.contains("Januar 2027"));
         assert!(svg.contains(">So</text>"));
@@ -803,12 +799,178 @@ mod tests {
     }
 
     #[test]
+    fn mock_titles_of_different_lengths_use_the_full_summary_column() {
+        let ics = include_str!("../mock/mock.ics");
+        let start = get_timestamp_localized("20270101T000000Z".to_string()).unwrap();
+        let end = get_timestamp_localized("20270131T235959Z".to_string()).unwrap();
+        let all_events = events_in_range(ics, &start, &end).unwrap();
+        let events = all_events
+            .iter()
+            .filter(|event| event.summary.starts_with("Width probe"))
+            .collect::<Vec<_>>();
+        assert_eq!(events.len(), 4);
+
+        let regular = FontArc::try_from_slice(include_bytes!(
+            "../template/fonts/LiberationSans-Regular.ttf"
+        ))
+        .unwrap();
+        let config = crate::file::json::read_config().unwrap();
+        let highlight_color = parse_highlight_color(&config.highlight_color).unwrap();
+        let font_size = config.font_size;
+        let gap = column_gap_units(config.column_gap_cm, config.output_width_cm);
+        let configured_date_x =
+            WEEKDAY_X as f32 + text_size(PxScale::from(font_size), &regular, "Mi").0 as f32 + gap;
+        let configured_time_x = configured_date_x
+            + text_size(PxScale::from(font_size), &regular, "31.12").0 as f32
+            + gap;
+        let configured_summary_x = configured_time_x
+            + text_size(PxScale::from(font_size), &regular, "23:59").0 as f32
+            + gap;
+        let configured_max_text_width = max_summary_width(configured_summary_x);
+        let former_width = (1131.0 - configured_summary_x - RIGHT_PADDING as f32).floor() as u32;
+        let long_title = &events[3].summary;
+        let too_long_word = "W".repeat(configured_max_text_width as usize + 1);
+        assert_eq!(
+            render_lines(
+                &too_long_word,
+                &regular,
+                &config.line_break_chars,
+                font_size,
+                configured_max_text_width
+            ),
+            vec![too_long_word.clone()]
+        );
+        assert!(configured_max_text_width > former_width);
+        assert!(
+            render_lines(
+                long_title,
+                &regular,
+                &config.line_break_chars,
+                font_size,
+                former_width,
+            )
+            .len()
+                > render_lines(
+                    long_title,
+                    &regular,
+                    &config.line_break_chars,
+                    font_size,
+                    configured_max_text_width,
+                )
+                .len()
+        );
+
+        let output_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("output.svg");
+        write_schedule_svg(
+            &output_path.to_string_lossy(),
+            &all_events,
+            &config.highlight_terms,
+            highlight_color,
+            &config.line_break_chars,
+            config.font_size,
+            config.output_width_cm,
+            config.column_gap_cm,
+        )
+        .unwrap();
+        let svg = std::fs::read_to_string(&output_path).unwrap();
+        let rendered_font_size = svg
+            .lines()
+            .find(|line| line.contains("Width probe - exceptionally"))
+            .and_then(|line| line.split("font-size=\"").nth(1))
+            .and_then(|value| value.split('\"').next())
+            .and_then(|value| value.parse::<f32>().ok())
+            .unwrap();
+        assert_eq!(rendered_font_size, config.font_size);
+
+        let render_scale = PxScale::from(rendered_font_size);
+        let date_x = WEEKDAY_X as f32 + text_size(render_scale, &regular, "Mi").0 as f32 + gap;
+        let time_x = date_x + text_size(render_scale, &regular, "31.12").0 as f32 + gap;
+        let summary_x = time_x + text_size(render_scale, &regular, "23:59").0 as f32 + gap;
+        let max_text_width = max_summary_width(summary_x);
+        assert_eq!(max_text_width, configured_max_text_width);
+
+        for event in &events {
+            let lines = render_lines(
+                &event.summary,
+                &regular,
+                &config.line_break_chars,
+                rendered_font_size,
+                max_text_width,
+            );
+            assert!(lines
+                .iter()
+                .all(|line| svg.contains(&format!(">{line}</text>"))));
+            assert_eq!(lines.join(" "), event.summary);
+            for pair in lines.windows(2) {
+                let next_word = pair[1].split_whitespace().next().unwrap();
+                let candidate = format!("{} {next_word}", pair[0]);
+                assert!(text_size(render_scale, &regular, &candidate).0 as u32 > max_text_width);
+            }
+        }
+        let actual_lines = render_lines(
+            &events[3].summary,
+            &regular,
+            &config.line_break_chars,
+            rendered_font_size,
+            max_text_width,
+        );
+        let configured_size_lines = render_lines(
+            &events[3].summary,
+            &regular,
+            &config.line_break_chars,
+            font_size,
+            configured_max_text_width,
+        );
+        assert_eq!(actual_lines, configured_size_lines);
+        assert!(
+            render_lines(
+                &events[0].summary,
+                &regular,
+                &config.line_break_chars,
+                rendered_font_size,
+                max_text_width,
+            )
+            .len()
+                < render_lines(
+                    &events[3].summary,
+                    &regular,
+                    &config.line_break_chars,
+                    rendered_font_size,
+                    max_text_width,
+                )
+                .len()
+        );
+        let oversized_event = Event {
+            summary: too_long_word,
+            start: events[0].start.clone(),
+            end: events[0].end.clone(),
+            all_day: false,
+            location: String::new(),
+            status: String::new(),
+        };
+        assert!(write_schedule_svg(
+            &output_path.to_string_lossy(),
+            &[oversized_event],
+            &config.highlight_terms,
+            highlight_color,
+            &config.line_break_chars,
+            config.font_size,
+            config.output_width_cm,
+            config.column_gap_cm,
+        )
+        .is_err());
+        assert_eq!(std::fs::read_to_string(output_path).unwrap(), svg);
+    }
+
+    #[test]
     fn font_size_must_fit_the_svg_layout() {
         assert!(validate_font_size(1.0).is_ok());
         assert!(validate_font_size(31.5).is_ok());
         assert!(validate_font_size(36.0).is_ok());
+        assert!(validate_font_size(36.1).is_ok());
+        assert!(validate_font_size(63.0).is_ok());
         assert!(validate_font_size(0.0).is_err());
-        assert!(validate_font_size(36.1).is_err());
+        assert!(validate_font_size(63.1).is_err());
         assert!(validate_font_size(f32::NAN).is_err());
     }
 

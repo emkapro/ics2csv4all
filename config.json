@@ -3,7 +3,7 @@
     "highlight_terms": ["Featured"],
     "highlight_color": "#4472C4",
     "line_break_chars": ["/"],
-    "font_size": 31.5,
+    "font_size": 32,
     "output_width_cm": 21,
     "column_gap_cm": 0.5
 }

@@ -1,107 +1,117 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="21.000cm" height="16.177cm" viewBox="0 148.00 1241 956.00" version="1.1">
-<rect x="0" y="148.00" width="1241" height="956.00" fill="#ffffff" />
+<svg xmlns="http://www.w3.org/2000/svg" width="21.000cm" height="21.254cm" viewBox="0 148.00 1241 1256.00" version="1.1">
+<rect x="0" y="148.00" width="1241" height="1256.00" fill="#ffffff" />
 <g transform="translate(-110 0)">
-<text x="110.00" y="170.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="700" fill="#000000">Januar 2027</text>
-<text x="110.00" y="230.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">So</text>
-<text x="168.55" y="230.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">03.01</text>
-<text x="268.10" y="230.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">09:30</text>
-<text x="367.64" y="230.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="700" fill="#4472C4">Featured event</text>
-<line x1="110" y1="240" x2="1350.50" y2="240" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="267.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Mo</text>
-<text x="168.55" y="267.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">04.01</text>
-<text x="268.10" y="267.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">16:00</text>
-<text x="367.64" y="267.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Planning meeting</text>
-<line x1="110" y1="277" x2="1350.50" y2="277" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="304.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Do</text>
-<text x="168.55" y="304.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">07.01</text>
-<text x="268.10" y="304.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">20:00</text>
-<text x="367.64" y="304.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="700" fill="#4472C4">Featured event</text>
-<line x1="110" y1="314" x2="1350.50" y2="314" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="341.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">So</text>
-<text x="168.55" y="341.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">10.01</text>
-<text x="268.10" y="341.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">09:30</text>
-<text x="367.64" y="341.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Skills workshop</text>
-<text x="268.10" y="369.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">09:30</text>
-<text x="367.64" y="369.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="700" fill="#4472C4">Featured event</text>
-<line x1="110" y1="379" x2="1350.50" y2="379" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="406.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Mo</text>
-<text x="168.55" y="406.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">11.01</text>
-<text x="268.10" y="406.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">20:00</text>
-<text x="367.64" y="406.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Volunteer coordination</text>
-<line x1="110" y1="416" x2="1350.50" y2="416" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="443.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Mi</text>
-<text x="168.55" y="443.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">13.01</text>
-<text x="268.10" y="443.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">20:00</text>
-<text x="367.64" y="443.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="700" fill="#4472C4">Featured event</text>
-<line x1="110" y1="453" x2="1350.50" y2="453" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="480.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Do</text>
-<text x="168.55" y="480.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">14.01</text>
-<text x="268.10" y="480.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">20:00</text>
-<text x="367.64" y="480.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Department meeting</text>
-<line x1="110" y1="490" x2="1350.50" y2="490" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="517.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Sa</text>
-<text x="168.55" y="517.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">16.01</text>
-<text x="268.10" y="517.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">10:00</text>
-<text x="367.64" y="517.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Music rehearsal</text>
-<line x1="110" y1="527" x2="1350.50" y2="527" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="554.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">So</text>
-<text x="168.55" y="554.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">17.01</text>
-<text x="268.10" y="554.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">06:45</text>
-<text x="367.64" y="554.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Radio program A</text>
-<text x="268.10" y="582.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">09:00</text>
-<text x="367.64" y="582.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Music practice</text>
-<text x="268.10" y="610.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">09:30</text>
-<text x="367.64" y="610.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Skills workshop</text>
-<text x="268.10" y="638.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">09:30</text>
-<text x="367.64" y="638.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="700" fill="#4472C4">Featured event</text>
-<text x="268.10" y="666.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">10:00</text>
-<text x="367.64" y="666.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Youth activity</text>
-<text x="268.10" y="694.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">15:00</text>
-<text x="367.64" y="694.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Annual project review 2027</text>
-<line x1="110" y1="704" x2="1350.50" y2="704" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="731.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Mi</text>
-<text x="168.55" y="731.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">20.01</text>
-<text x="268.10" y="731.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">20:00</text>
-<text x="367.64" y="731.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="700" fill="#4472C4">Featured event</text>
-<line x1="110" y1="741" x2="1350.50" y2="741" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="768.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Fr</text>
-<text x="168.55" y="768.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">22.01</text>
-<text x="268.10" y="768.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">15:30</text>
-<text x="367.64" y="768.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Training session</text>
-<line x1="110" y1="778" x2="1350.50" y2="778" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="805.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Sa</text>
-<text x="168.55" y="805.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">23.01</text>
-<text x="367.64" y="805.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">All-day rehearsal</text>
-<line x1="110" y1="815" x2="1350.50" y2="815" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="842.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">So</text>
-<text x="168.55" y="842.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">24.01</text>
-<text x="268.10" y="842.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">07:27</text>
-<text x="367.64" y="842.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Radio program B</text>
-<text x="268.10" y="870.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">09:30</text>
-<text x="367.64" y="870.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Skills workshop</text>
-<text x="268.10" y="898.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">09:30</text>
-<text x="367.64" y="898.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="700" fill="#4472C4">Featured event</text>
-<text x="268.10" y="926.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">14:00</text>
-<text x="367.64" y="926.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Family activity</text>
-<text x="268.10" y="954.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">17:00</text>
-<text x="367.64" y="954.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Community meetup</text>
-<line x1="110" y1="964" x2="1350.50" y2="964" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="991.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Mi</text>
-<text x="168.55" y="991.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">27.01</text>
-<text x="268.10" y="991.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">20:00</text>
-<text x="367.64" y="991.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="700" fill="#4472C4">Featured event</text>
-<line x1="110" y1="1001" x2="1350.50" y2="1001" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="1028.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Fr</text>
-<text x="168.55" y="1028.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">29.01</text>
-<text x="268.10" y="1028.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">15:30</text>
-<text x="367.64" y="1028.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Training session</text>
-<line x1="110" y1="1038" x2="1350.50" y2="1038" stroke="#000000" stroke-width="1" />
-<text x="110.00" y="1065.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">So</text>
-<text x="168.55" y="1065.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">31.01</text>
-<text x="268.10" y="1065.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">09:30</text>
-<text x="367.64" y="1065.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">Children&apos;s activity</text>
-<text x="268.10" y="1093.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="400" fill="#000000">09:30</text>
-<text x="367.64" y="1093.69" font-family="Arial, Liberation Sans, sans-serif" font-size="28.00" font-weight="700" fill="#4472C4">Featured event</text>
-<line x1="110" y1="1103" x2="1350.50" y2="1103" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="173.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="700" fill="#000000" textLength="165" lengthAdjust="spacingAndGlyphs">Januar 2027</text>
+<text x="110.00" y="233.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="35" lengthAdjust="spacingAndGlyphs">So</text>
+<text x="169.55" y="233.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">03.01</text>
+<text x="270.10" y="233.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">09:30</text>
+<text x="370.64" y="233.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="700" fill="#4472C4" textLength="203" lengthAdjust="spacingAndGlyphs">Featured event</text>
+<line x1="110" y1="244" x2="1350.50" y2="244" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="274.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="39" lengthAdjust="spacingAndGlyphs">Mo</text>
+<text x="169.55" y="274.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">04.01</text>
+<text x="270.10" y="274.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">16:00</text>
+<text x="370.64" y="274.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="221" lengthAdjust="spacingAndGlyphs">Planning meeting</text>
+<line x1="110" y1="285" x2="1350.50" y2="285" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="315.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="36" lengthAdjust="spacingAndGlyphs">Do</text>
+<text x="169.55" y="315.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">07.01</text>
+<text x="270.10" y="315.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">20:00</text>
+<text x="370.64" y="315.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="700" fill="#4472C4" textLength="203" lengthAdjust="spacingAndGlyphs">Featured event</text>
+<line x1="110" y1="326" x2="1350.50" y2="326" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="356.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="35" lengthAdjust="spacingAndGlyphs">So</text>
+<text x="169.55" y="356.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">10.01</text>
+<text x="270.10" y="356.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">09:30</text>
+<text x="370.64" y="356.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="197" lengthAdjust="spacingAndGlyphs">Skills workshop</text>
+<text x="270.10" y="388.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">09:30</text>
+<text x="370.64" y="388.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="700" fill="#4472C4" textLength="203" lengthAdjust="spacingAndGlyphs">Featured event</text>
+<line x1="110" y1="399" x2="1350.50" y2="399" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="429.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="39" lengthAdjust="spacingAndGlyphs">Mo</text>
+<text x="169.55" y="429.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="69" lengthAdjust="spacingAndGlyphs">11.01</text>
+<text x="270.10" y="429.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">20:00</text>
+<text x="370.64" y="429.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="286" lengthAdjust="spacingAndGlyphs">Volunteer coordination</text>
+<line x1="110" y1="440" x2="1350.50" y2="440" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="470.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="30" lengthAdjust="spacingAndGlyphs">Mi</text>
+<text x="169.55" y="470.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">13.01</text>
+<text x="270.10" y="470.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">20:00</text>
+<text x="370.64" y="470.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="700" fill="#4472C4" textLength="203" lengthAdjust="spacingAndGlyphs">Featured event</text>
+<line x1="110" y1="481" x2="1350.50" y2="481" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="511.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="36" lengthAdjust="spacingAndGlyphs">Do</text>
+<text x="169.55" y="511.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">14.01</text>
+<text x="270.10" y="511.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">20:00</text>
+<text x="370.64" y="511.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="259" lengthAdjust="spacingAndGlyphs">Department meeting</text>
+<line x1="110" y1="522" x2="1350.50" y2="522" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="552.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="35" lengthAdjust="spacingAndGlyphs">Sa</text>
+<text x="169.55" y="552.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">16.01</text>
+<text x="270.10" y="552.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">10:00</text>
+<text x="370.64" y="552.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="202" lengthAdjust="spacingAndGlyphs">Music rehearsal</text>
+<line x1="110" y1="563" x2="1350.50" y2="563" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="593.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="35" lengthAdjust="spacingAndGlyphs">So</text>
+<text x="169.55" y="593.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">17.01</text>
+<text x="270.10" y="593.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">06:45</text>
+<text x="370.64" y="593.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="216" lengthAdjust="spacingAndGlyphs">Radio program A</text>
+<text x="270.10" y="625.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">09:00</text>
+<text x="370.64" y="625.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="183" lengthAdjust="spacingAndGlyphs">Music practice</text>
+<text x="270.10" y="657.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">09:30</text>
+<text x="370.64" y="657.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="197" lengthAdjust="spacingAndGlyphs">Skills workshop</text>
+<text x="270.10" y="689.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">09:30</text>
+<text x="370.64" y="689.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="700" fill="#4472C4" textLength="203" lengthAdjust="spacingAndGlyphs">Featured event</text>
+<text x="270.10" y="721.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">10:00</text>
+<text x="370.64" y="721.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="170" lengthAdjust="spacingAndGlyphs">Youth activity</text>
+<text x="270.10" y="753.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">15:00</text>
+<text x="370.64" y="753.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="345" lengthAdjust="spacingAndGlyphs">Annual project review 2027</text>
+<line x1="110" y1="764" x2="1350.50" y2="764" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="794.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="30" lengthAdjust="spacingAndGlyphs">Mi</text>
+<text x="169.55" y="794.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">20.01</text>
+<text x="270.10" y="794.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">20:00</text>
+<text x="370.64" y="794.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="700" fill="#4472C4" textLength="203" lengthAdjust="spacingAndGlyphs">Featured event</text>
+<line x1="110" y1="805" x2="1350.50" y2="805" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="835.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="27" lengthAdjust="spacingAndGlyphs">Fr</text>
+<text x="169.55" y="835.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">22.01</text>
+<text x="270.10" y="835.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">15:30</text>
+<text x="370.64" y="835.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="208" lengthAdjust="spacingAndGlyphs">Training session</text>
+<line x1="110" y1="846" x2="1350.50" y2="846" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="876.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="35" lengthAdjust="spacingAndGlyphs">Sa</text>
+<text x="169.55" y="876.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">23.01</text>
+<text x="370.64" y="876.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="214" lengthAdjust="spacingAndGlyphs">All-day rehearsal</text>
+<line x1="110" y1="887" x2="1350.50" y2="887" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="917.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="35" lengthAdjust="spacingAndGlyphs">So</text>
+<text x="169.55" y="917.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">24.01</text>
+<text x="270.10" y="917.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">07:27</text>
+<text x="370.64" y="917.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="216" lengthAdjust="spacingAndGlyphs">Radio program B</text>
+<text x="270.10" y="949.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">09:30</text>
+<text x="370.64" y="949.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="197" lengthAdjust="spacingAndGlyphs">Skills workshop</text>
+<text x="270.10" y="981.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">09:30</text>
+<text x="370.64" y="981.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="700" fill="#4472C4" textLength="203" lengthAdjust="spacingAndGlyphs">Featured event</text>
+<text x="270.10" y="1013.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">14:00</text>
+<text x="370.64" y="1013.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="179" lengthAdjust="spacingAndGlyphs">Family activity</text>
+<text x="270.10" y="1045.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">17:00</text>
+<text x="370.64" y="1045.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="248" lengthAdjust="spacingAndGlyphs">Community meetup</text>
+<line x1="110" y1="1056" x2="1350.50" y2="1056" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="1086.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="30" lengthAdjust="spacingAndGlyphs">Mi</text>
+<text x="169.55" y="1086.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">27.01</text>
+<text x="270.10" y="1086.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">20:00</text>
+<text x="370.64" y="1086.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="700" fill="#4472C4" textLength="203" lengthAdjust="spacingAndGlyphs">Featured event</text>
+<line x1="110" y1="1097" x2="1350.50" y2="1097" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="1127.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="27" lengthAdjust="spacingAndGlyphs">Fr</text>
+<text x="169.55" y="1127.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">29.01</text>
+<text x="270.10" y="1127.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">15:30</text>
+<text x="370.64" y="1127.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="208" lengthAdjust="spacingAndGlyphs">Training session</text>
+<line x1="110" y1="1138" x2="1350.50" y2="1138" stroke="#000000" stroke-width="1" />
+<text x="110.00" y="1168.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="35" lengthAdjust="spacingAndGlyphs">So</text>
+<text x="169.55" y="1168.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">31.01</text>
+<text x="270.10" y="1168.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">09:30</text>
+<text x="370.64" y="1168.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="221" lengthAdjust="spacingAndGlyphs">Children&apos;s activity</text>
+<text x="270.10" y="1200.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">09:30</text>
+<text x="370.64" y="1200.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="700" fill="#4472C4" textLength="203" lengthAdjust="spacingAndGlyphs">Featured event</text>
+<text x="270.10" y="1232.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="69" lengthAdjust="spacingAndGlyphs">11:00</text>
+<text x="370.64" y="1232.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="243" lengthAdjust="spacingAndGlyphs">Width probe - short</text>
+<text x="270.10" y="1264.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">12:00</text>
+<text x="370.64" y="1264.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="558" lengthAdjust="spacingAndGlyphs">Width probe - medium-length calendar entry</text>
+<text x="270.10" y="1296.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">13:00</text>
+<text x="370.64" y="1296.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="792" lengthAdjust="spacingAndGlyphs">Width probe - event title deliberately sized to test column width</text>
+<text x="270.10" y="1328.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="71" lengthAdjust="spacingAndGlyphs">14:00</text>
+<text x="370.64" y="1328.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="934" lengthAdjust="spacingAndGlyphs">Width probe - exceptionally long calendar event description, written to test</text>
+<text x="370.64" y="1360.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="915" lengthAdjust="spacingAndGlyphs">wrapping across several lines without losing a single word from the SVG</text>
+<text x="370.64" y="1392.93" font-family="Arial, Liberation Sans, sans-serif" font-size="32.00" font-weight="400" fill="#000000" textLength="942" lengthAdjust="spacingAndGlyphs">schedule when the configured page width leaves additional room available</text>
+<line x1="110" y1="1403" x2="1350.50" y2="1403" stroke="#000000" stroke-width="1" />
 </g>
 </svg>
