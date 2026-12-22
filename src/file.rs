@@ -18,7 +18,6 @@ pub mod json {
         #[serde(default = "default_font_size")]
         pub font_size: f32,
         pub output_width_cm: Option<f32>,
-        pub output_height_cm: Option<f32>,
         pub output_dpi: Option<u32>,
     }
 
@@ -62,18 +61,16 @@ pub mod json {
             assert_eq!(config.line_break_chars, ["/"]);
             assert_eq!(config.font_size, 31.5);
             assert_eq!(config.output_width_cm, None);
-            assert_eq!(config.output_height_cm, None);
             assert_eq!(config.output_dpi, None);
 
             let config: Config = serde_json::from_str(
-                r##"{"cal_url":"https://example.invalid","highlight_terms":["Meeting"],"highlight_color":"#12aBcD","line_break_chars":["|"," I "],"font_size":24.0,"output_width_cm":20.0,"output_height_cm":12.0,"output_dpi":300}"##,
+                r##"{"cal_url":"https://example.invalid","highlight_terms":["Meeting"],"highlight_color":"#12aBcD","line_break_chars":["|"," I "],"font_size":24.0,"output_width_cm":20.0,"output_dpi":300}"##,
             )
             .unwrap();
             assert_eq!(config.highlight_terms, ["Meeting"]);
             assert_eq!(config.highlight_color, "#12aBcD");
             assert_eq!(config.line_break_chars, ["|", " I "]);
             assert_eq!(config.output_width_cm, Some(20.0));
-            assert_eq!(config.output_height_cm, Some(12.0));
             assert_eq!(config.output_dpi, Some(300));
             assert_eq!(config.font_size, 24.0);
         }

@@ -20,11 +20,7 @@ fn main() {
         eprintln!("Ungültige Schriftgröße in config.json: {error}");
         return;
     }
-    let output_size = match export::output_size_from_cm(
-        config.output_width_cm,
-        config.output_height_cm,
-        config.output_dpi,
-    ) {
+    let output_size = match export::output_size_from_cm(config.output_width_cm, config.output_dpi) {
         Ok(output_size) => output_size,
         Err(error) => {
             eprintln!("Ungültige PNG-Größe in config.json: {error}");
