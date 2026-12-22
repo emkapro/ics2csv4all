@@ -1,3 +1,7 @@
 {
-    "cal_url" : "https://<domain>/<path_to_ics_file>"
+    "cal_url" : "https://<domain>/<path_to_ics_file>",
+    "highlight_terms": ["Featured"],
+    "highlight_color": "#4472C4",
+    "line_break_chars": ["/"],
+    "font_size": 31.5
 }

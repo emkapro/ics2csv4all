@@ -1,20 +1,72 @@
 pub mod json {
     use serde::Deserialize;
-    use std::{error::Error, fs::{self, File}, io::BufReader};
+    use std::{
+        error::Error,
+        fs::{self, File},
+        io::BufReader,
+    };
 
     #[derive(Deserialize, Debug)]
     pub struct Config {
         pub cal_url: String,
-    }
-    pub fn read_config() -> Result<Config, Box<dyn Error>> {
-        let filename = "config.json";
-        let reader = BufReader::new(File::open(filename).unwrap());
-        let config = serde_json::from_reader(reader).unwrap();
-        return Ok(config);
+        #[serde(default = "default_highlight_terms")]
+        pub highlight_terms: Vec<String>,
+        #[serde(default = "default_highlight_color")]
+        pub highlight_color: String,
+        #[serde(default = "default_line_break_chars")]
+        pub line_break_chars: Vec<char>,
+        #[serde(default = "default_font_size")]
+        pub font_size: f32,
     }
 
-    pub fn delete (file:&str) -> std::io::Result<()> {
+    fn default_highlight_terms() -> Vec<String> {
+        vec!["Gottesdienst".to_string()]
+    }
+
+    fn default_highlight_color() -> String {
+        "#4472C4".to_string()
+    }
+
+    fn default_line_break_chars() -> Vec<char> {
+        vec!['/']
+    }
+
+    fn default_font_size() -> f32 {
+        31.5
+    }
+
+    pub fn read_config() -> Result<Config, Box<dyn Error>> {
+        let filename = "config.json";
+        let reader = BufReader::new(File::open(filename)?);
+        Ok(serde_json::from_reader(reader)?)
+    }
+
+    pub fn delete(file: &str) -> std::io::Result<()> {
         fs::remove_file(file)?;
         Ok(())
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::Config;
+
+        #[test]
+        fn config_options_have_defaults_and_accept_overrides() {
+            let config: Config =
+                serde_json::from_str(r#"{"cal_url":"https://example.invalid"}"#).unwrap();
+            assert_eq!(config.highlight_terms, ["Gottesdienst"]);
+            assert_eq!(config.highlight_color, "#4472C4");
+            assert_eq!(config.line_break_chars, ['/']);
+            assert_eq!(config.font_size, 31.5);
+
+            let config: Config = serde_json::from_str(
+                r##"{"cal_url":"https://example.invalid","highlight_terms":["Meeting"],"highlight_color":"#12aBcD","line_break_chars":["|","/"],"font_size":24.0}"##,
+            )
+            .unwrap();
+            assert_eq!(config.highlight_terms, ["Meeting"]);
+            assert_eq!(config.highlight_color, "#12aBcD");
+            assert_eq!(config.line_break_chars, ['|', '/']);
+            assert_eq!(config.font_size, 24.0);
+        }
     }
 }
