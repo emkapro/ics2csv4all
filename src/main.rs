@@ -20,9 +20,11 @@ fn main() {
         eprintln!("Ungültige Schriftgröße in config.json: {error}");
         return;
     }
-    if let Err(error) =
-        export::validate_output_dimensions(config.output_width_cm, config.column_gap_cm)
-    {
+    if let Err(error) = export::validate_output_dimensions(
+        config.output_width_cm,
+        config.column_gap_cm,
+        config.right_padding_cm,
+    ) {
         eprintln!("Ungültige SVG-Abmessungen in config.json: {error}");
         return;
     };
@@ -83,6 +85,7 @@ fn main() {
         config.font_size,
         config.output_width_cm,
         config.column_gap_cm,
+        config.right_padding_cm,
     ) {
         eprintln!("SVG konnte nicht erstellt werden: {error}");
         return;

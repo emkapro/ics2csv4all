@@ -5,5 +5,10 @@
     "line_break_chars": ["/"],
     "font_size": 32,
     "output_width_cm": 21,
-    "column_gap_cm": 0.5
+    "column_gap_cm": 0.5,
+    "right_padding_cm": 3.0,
+    "summary_replacements": [
+        { "find": "", "replace": "" },
+        { "find": "", "replace": "" }
+    ]
 }
