@@ -13,7 +13,7 @@ jobs:
     runs-on: ${{ matrix.os }} # Define the operating system on which the job runs
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-26] # macOS builds native Apple Silicon (aarch64), runner pinned to macos-26
+        os: [ubuntu-latest, windows-latest] # macOS builds in its own optional job below
 
     steps:
       - name: Checkout code
@@ -33,14 +33,6 @@ jobs:
           name: ubuntu-latest-ics2csv4all
           path: target/release/ics2csv4all
 
-      # Upload build artifacts for macOS arm64 platform
-      - name: Upload artifact (macOS)
-        if: matrix.os == 'macos-26'
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-26-ics2csv4all
-          path: target/release/ics2csv4all
-
       # Upload build artifacts for Windows x86_64 platform
       - name: Upload artifact (Windows)
         if: matrix.os == 'windows-latest'
@@ -49,9 +41,30 @@ jobs:
           name: windows-latest-ics2csv4all
           path: target/release/ics2csv4all.exe
 
+  build-macos:
+    runs-on: macos-latest # Apple Silicon; may stay queued when GitHub-hosted macOS capacity is short
+    continue-on-error: true # Let the release proceed without the macOS asset when this job cannot run
+    timeout-minutes: 30 # Bounds the build; queue waits are cut off by GitHub after ~15 minutes
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2 # Check out the repository code
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@1.85 # Pin Rust to match the dev container (1.85.0)
+
+      - name: Build project
+        run: cargo build --release # Build the release version of the project
+
+      - name: Upload artifact (macOS)
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-latest-ics2csv4all
+          path: target/release/ics2csv4all
+
   release:
     runs-on: ubuntu-latest # Define the job to run on Ubuntu
-    needs: build # Depends on the build job
+    needs: [build, build-macos] # Depends on the build jobs; build-macos is optional
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     permissions:
       contents: write
     steps:
@@ -74,11 +87,12 @@ jobs:
           name: ubuntu-latest-ics2csv4all
           path: artifacts/ubuntu
 
-      # Download build artifacts for macOS arm64 platform
+      # Download build artifacts for macOS arm64 platform (optional; absent when build-macos could not run)
       - name: Download artifact (macOS-aarch64)
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: macos-26-ics2csv4all
+          name: macos-latest-ics2csv4all
           path: artifacts/macos
 
       # Download build artifacts for Windows x86_64 platform
@@ -100,10 +114,8 @@ jobs:
 
           mkdir -p release-assets
           cp artifacts/ubuntu/ics2csv4all release-assets/ics2csv4all-linux-x86_64
-          cp artifacts/macos/ics2csv4all release-assets/ics2csv4all-macos-aarch64
+          if [ -f artifacts/macos/ics2csv4all ]; then
+            cp artifacts/macos/ics2csv4all release-assets/ics2csv4all-macos-aarch64
+          fi
           cp artifacts/windows/ics2csv4all.exe release-assets/ics2csv4all-windows-x86_64.exe
-          gh release upload "$GITHUB_REF_NAME" \
-            release-assets/ics2csv4all-linux-x86_64 \
-            release-assets/ics2csv4all-macos-aarch64 \
-            release-assets/ics2csv4all-windows-x86_64.exe \
-            --clobber
+          gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber
