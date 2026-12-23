@@ -34,6 +34,7 @@ pub struct Event {
 
 #[derive(Default)]
 struct EventBuilder {
+    uid: Option<String>,
     start: Option<DateTime<FixedOffset>>,
     end: Option<DateTime<FixedOffset>>,
     all_day: bool,
@@ -68,11 +69,13 @@ pub fn events_in_range(
     ics: &str,
     range_start: &DateTime<FixedOffset>,
     range_end: &DateTime<FixedOffset>,
-) -> Result<Vec<Event>, Box<dyn Error>> {
+) -> Result<(Vec<Event>, Vec<String>), Box<dyn Error>> {
     let start_date = range_start.naive_local().date();
     let end_date = range_end.naive_local().date();
     let mut current: Option<EventBuilder> = None;
+    let mut current_error: Option<String> = None;
     let mut events = Vec::new();
+    let mut warnings = Vec::new();
 
     for property in ical::PropertyParser::from_reader(ics.as_bytes()) {
         let property = property
@@ -81,13 +84,27 @@ pub fn events_in_range(
 
         if property.name == "BEGIN" && value == "VEVENT" {
             current = Some(EventBuilder::default());
+            current_error = None;
             continue;
         }
         if property.name == "END" && value == "VEVENT" {
-            if let Some(event) = current.take().and_then(EventBuilder::finish) {
-                let date = event.start.naive_local().date();
-                if date >= start_date && date <= end_date {
-                    events.push(event);
+            if let Some(mut builder) = current.take() {
+                let uid = builder.uid.take();
+                if let Some(reason) = current_error.take() {
+                    warnings.push(format!(
+                        "Termin übersprungen (UID {}): {reason}",
+                        uid.as_deref().unwrap_or("unbekannt")
+                    ));
+                } else if let Some(event) = builder.finish() {
+                    let date = event.start.naive_local().date();
+                    if date >= start_date && date <= end_date {
+                        events.push(event);
+                    }
+                } else {
+                    warnings.push(format!(
+                        "Termin übersprungen (UID {}): DTSTART fehlt",
+                        uid.as_deref().unwrap_or("unbekannt")
+                    ));
                 }
             }
             continue;
@@ -98,22 +115,38 @@ pub fn events_in_range(
         };
         match property.name.as_str() {
             "DTSTART" => {
-                let (timestamp, all_day) = parse_ics_timestamp(value, property.params.as_ref())?;
-                builder.start = Some(timestamp);
-                builder.all_day = all_day;
+                if current_error.is_none() {
+                    match parse_ics_timestamp(value, property.params.as_ref()) {
+                        Ok((timestamp, all_day)) => {
+                            builder.start = Some(timestamp);
+                            builder.all_day = all_day;
+                        }
+                        Err(error) => {
+                            current_error = Some(format!("DTSTART ungültig: {error}"));
+                        }
+                    }
+                }
             }
             "DTEND" => {
-                builder.end = Some(parse_ics_timestamp(value, property.params.as_ref())?.0);
+                if current_error.is_none() {
+                    match parse_ics_timestamp(value, property.params.as_ref()) {
+                        Ok((timestamp, _)) => builder.end = Some(timestamp),
+                        Err(error) => {
+                            current_error = Some(format!("DTEND ungültig: {error}"));
+                        }
+                    }
+                }
             }
             "SUMMARY" => builder.summary = value.to_string(),
             "LOCATION" => builder.location = value.to_string(),
             "STATUS" => builder.status = value.to_string(),
+            "UID" => builder.uid = Some(value.to_string()),
             _ => {}
         }
     }
 
     events.sort_by(|left, right| left.start.cmp(&right.start));
-    Ok(events)
+    Ok((events, warnings))
 }
 
 pub fn apply_summary_replacements(events: &mut [Event], replacements: &[SummaryReplacement]) {
@@ -733,7 +766,8 @@ mod tests {
         let ics = include_str!("../mock/mock.ics");
         let start = get_timestamp_localized("20270101T000000Z".to_string()).unwrap();
         let end = get_timestamp_localized("20270131T000000Z".to_string()).unwrap();
-        let events = events_in_range(ics, &start, &end).unwrap();
+        let (events, warnings) = events_in_range(ics, &start, &end).unwrap();
+        assert!(warnings.is_empty());
 
         assert_eq!(events.len(), 31);
         assert!(events.iter().any(|event| {
@@ -744,6 +778,22 @@ mod tests {
             .iter()
             .all(|event| !event.summary.contains("<Reference>")
                 && !event.summary.contains("<Topic>")));
+    }
+
+    #[test]
+    fn unparseable_events_are_skipped_with_a_warning() {
+        let ics = "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:bad-event\nDTSTART;TZID=Europe/Paris:20270103T090000\nSUMMARY:Bad event\nEND:VEVENT\nBEGIN:VEVENT\nUID:good-event\nDTSTART:20270103T090000Z\nSUMMARY:Good event\nEND:VEVENT\nBEGIN:VEVENT\nSUMMARY:Without start\nEND:VEVENT\nEND:VCALENDAR\n";
+        let start = get_timestamp_localized("20270101T000000Z".to_string()).unwrap();
+        let end = get_timestamp_localized("20270131T235959Z".to_string()).unwrap();
+        let (events, warnings) = events_in_range(ics, &start, &end).unwrap();
+
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].summary, "Good event");
+        assert_eq!(warnings.len(), 2);
+        assert!(warnings[0].contains("bad-event"));
+        assert!(warnings[0].contains("Europe/Paris"));
+        assert!(warnings[1].contains("unbekannt"));
+        assert!(warnings[1].contains("DTSTART fehlt"));
     }
 
     #[test]
@@ -941,7 +991,7 @@ mod tests {
         let ics = include_str!("../mock/mock.ics");
         let start = get_timestamp_localized("20270101T000000Z".to_string()).unwrap();
         let end = get_timestamp_localized("20270131T235959Z".to_string()).unwrap();
-        let all_events = events_in_range(ics, &start, &end).unwrap();
+        let (all_events, _) = events_in_range(ics, &start, &end).unwrap();
         let events = all_events
             .iter()
             .filter(|event| event.summary.starts_with("Width probe"))

@@ -43,8 +43,12 @@ fn run() -> Result<(), Box<dyn Error>> {
     let ics = response
         .text()
         .map_err(|error| format!("ICS konnte nicht gelesen werden: {error}"))?;
-    let mut events = export::events_in_range(&ics, &desired_date_start, &desired_date_end)
-        .map_err(|error| format!("ICS konnte nicht verarbeitet werden: {error}"))?;
+    let (mut events, warnings) =
+        export::events_in_range(&ics, &desired_date_start, &desired_date_end)
+            .map_err(|error| format!("ICS konnte nicht verarbeitet werden: {error}"))?;
+    for warning in &warnings {
+        eprintln!("Warnung: {warning}");
+    }
     export::apply_summary_replacements(&mut events, &config.summary_replacements);
 
     export::write_csv("calendar.csv", &events)
