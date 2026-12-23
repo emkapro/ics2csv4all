@@ -1,15 +1,14 @@
 pub mod calendar {
     use chrono::{DateTime, Datelike, FixedOffset, NaiveDate, NaiveDateTime, ParseError};
 
-    fn is_dst(date: DateTime<FixedOffset>, year: i32) -> bool {
-        let date_of_last_sunday_in_october = get_last_sunday_in_october(year);
-        let date_of_last_sunday_in_march: NaiveDate = get_last_sunday_in_march(year);
-
-        return date.naive_local().date().ge(&date_of_last_sunday_in_march)
-            && !date
-                .naive_local()
-                .date()
-                .ge(&date_of_last_sunday_in_october);
+    fn is_dst(utc: NaiveDateTime, year: i32) -> bool {
+        // EU daylight saving time runs from 01:00 UTC on the last Sunday in March
+        // to 01:00 UTC on the last Sunday in October.
+        let dst_start = get_last_sunday_in_march(year).and_hms_opt(1, 0, 0).unwrap();
+        let dst_end = get_last_sunday_in_october(year)
+            .and_hms_opt(1, 0, 0)
+            .unwrap();
+        utc >= dst_start && utc < dst_end
     }
     pub fn get_short_weekday(timestamp: DateTime<FixedOffset>) -> String {
         let weekday_as_number = timestamp.naive_local().weekday().num_days_from_monday();
@@ -62,7 +61,7 @@ pub mod calendar {
             Err(error) => return Err(error),
         };
 
-        if is_dst(timestamp_utc.with_timezone(&timezone), timestamp_utc.year()) {
+        if is_dst(timestamp_utc.naive_utc(), timestamp_utc.year()) {
             timezone = FixedOffset::east_opt(2 * 3600).unwrap();
         }
 
@@ -72,5 +71,39 @@ pub mod calendar {
         }
 
         return Ok(timestamp_utc.with_timezone(&timezone));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::calendar::get_timestamp_localized;
+    use chrono::NaiveDate;
+
+    #[test]
+    fn dst_offsets_switch_at_the_exact_utc_transition_instants() {
+        // 2027: last Sunday in March is the 28th, last Sunday in October is the 31st.
+        assert_eq!(offset_of("20270115T120000Z"), "+0100");
+        assert_eq!(offset_of("20270328T005959Z"), "+0100");
+        assert_eq!(offset_of("20270328T010000Z"), "+0200");
+        assert_eq!(offset_of("20270701T120000Z"), "+0200");
+        assert_eq!(offset_of("20271031T005959Z"), "+0200");
+        assert_eq!(offset_of("20271031T010000Z"), "+0100");
+    }
+
+    #[test]
+    fn whole_day_timestamps_keep_utc_and_the_calendar_date() {
+        let date = get_timestamp_localized("20270103".to_string()).unwrap();
+        assert_eq!(date.format("%z").to_string(), "+0000");
+        assert_eq!(
+            date.naive_local().date(),
+            NaiveDate::from_ymd_opt(2027, 1, 3).unwrap()
+        );
+    }
+
+    fn offset_of(timestamp: &str) -> String {
+        get_timestamp_localized(timestamp.to_string())
+            .unwrap()
+            .format("%z")
+            .to_string()
     }
 }

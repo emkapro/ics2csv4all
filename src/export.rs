@@ -176,12 +176,26 @@ fn parse_ics_timestamp(
 }
 
 fn unescape_text(value: &str) -> String {
-    value
-        .replace("\\n", "\n")
-        .replace("\\N", "\n")
-        .replace("\\,", ",")
-        .replace("\\;", ";")
-        .replace("\\\\", "\\")
+    let mut unescaped = String::with_capacity(value.len());
+    let mut characters = value.chars();
+    while let Some(character) = characters.next() {
+        if character != '\\' {
+            unescaped.push(character);
+            continue;
+        }
+        match characters.next() {
+            Some('n') | Some('N') => unescaped.push('\n'),
+            Some(',') => unescaped.push(','),
+            Some(';') => unescaped.push(';'),
+            Some('\\') => unescaped.push('\\'),
+            Some(other) => {
+                unescaped.push('\\');
+                unescaped.push(other);
+            }
+            None => unescaped.push('\\'),
+        }
+    }
+    unescaped
 }
 
 fn invalid_data(message: impl Into<String>) -> Box<dyn Error> {
@@ -716,6 +730,14 @@ mod tests {
     }
 
     #[test]
+    fn escaped_sequences_are_unescaped_in_a_single_pass() {
+        assert_eq!(unescape_text(r"line\nbreak"), "line\nbreak");
+        assert_eq!(unescape_text(r"backslash\\n"), "backslash\\n");
+        assert_eq!(unescape_text(r"semi\;colon\,comma"), "semi;colon,comma");
+        assert_eq!(unescape_text("dangling\\"), "dangling\\");
+    }
+
+    #[test]
     fn summary_replacements_are_ordered_literal_and_replace_all_occurrences() {
         let start = get_timestamp_localized("20270103T093000Z".to_string()).unwrap();
         let mut events = vec![Event {
@@ -913,7 +935,8 @@ mod tests {
             "../template/fonts/LiberationSans-Regular.ttf"
         ))
         .unwrap();
-        let config = crate::file::json::read_config().unwrap();
+        let config: crate::file::json::Config =
+            serde_json::from_str(r#"{"cal_url":"https://example.invalid"}"#).unwrap();
         let highlight_color = parse_highlight_color(&config.highlight_color).unwrap();
         let font_size = config.font_size;
         let gap = centimeters_to_svg_units(config.column_gap_cm, config.output_width_cm);
@@ -943,9 +966,11 @@ mod tests {
             vec![too_long_word.clone()]
         );
         assert!(configured_max_text_width > former_width);
-        let output_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("output.svg");
+        let output_path =
+            std::env::temp_dir().join(format!("ics2csv4all-mock-{}.svg", std::process::id()));
+        let output_path = output_path.to_string_lossy().into_owned();
         write_schedule_svg(
-            &output_path.to_string_lossy(),
+            &output_path,
             &all_events,
             &config.highlight_terms,
             highlight_color,
@@ -1034,7 +1059,7 @@ mod tests {
             status: String::new(),
         };
         assert!(write_schedule_svg(
-            &output_path.to_string_lossy(),
+            &output_path,
             &[oversized_event],
             &config.highlight_terms,
             highlight_color,
@@ -1045,7 +1070,8 @@ mod tests {
             config.right_padding_cm,
         )
         .is_err());
-        assert_eq!(std::fs::read_to_string(output_path).unwrap(), svg);
+        assert_eq!(std::fs::read_to_string(&output_path).unwrap(), svg);
+        std::fs::remove_file(&output_path).unwrap();
     }
 
     #[test]
