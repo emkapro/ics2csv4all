@@ -74,20 +74,3 @@ pub mod calendar {
         return Ok(timestamp_utc.with_timezone(&timezone));
     }
 }
-
-pub mod output {
-    use core::str;
-
-    pub fn splitted_by_sub_len(text: String, sub_len: usize) {
-        let sub_len = sub_len;
-        let subs = text
-            .as_bytes()
-            .chunks(sub_len)
-            .map(|buf| unsafe { str::from_utf8_unchecked(buf) })
-            .collect::<Vec<&str>>();
-        for sub in subs.iter() {
-            // it works even if .iter() is not written
-            println!("{}", sub);
-        }
-    }
-}

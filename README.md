@@ -45,7 +45,7 @@ The application reads `config.json` from its **current working directory**. `cal
 2. Put `config.json` in the directory from which you will run the executable.
 3. Run the executable and enter the start and end dates when prompted.
 
-The application downloads the calendar, writes `basic.csv` and `output.svg` to the current working directory, and opens both files. The CSV contains the summary, sortable start time, start and end timestamps, location, and status. After you press Enter, `basic.csv` is deleted; `output.svg` remains.
+The application prompts for a start and end date, then downloads the calendar, writes `calendar.csv` and `calendar.svg` to the current working directory, and opens both files. Invalid dates are rejected directly in the prompt. The CSV contains the summary, sortable start time, start and end timestamps, location, and status. After you press Enter, `calendar.csv` is deleted; `calendar.svg` remains.
 
 The SVG contains selectable text in embedded Liberation Sans (with Arial and system sans-serif fallbacks), black date separators, and the month with the most selected events spelled out with its year (for example, `Januar 2027`).
 
