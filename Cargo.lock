@@ -511,7 +511,7 @@ dependencies = [
 
 [[package]]
 name = "ics2csv4all"
-version = "2026.12.4"
+version = "2026.12.5"
 dependencies = [
  "ab_glyph",
  "base64",
