@@ -4,7 +4,7 @@ A Rust command-line tool that downloads an online ICS calendar and exports event
 
 ## Configuration
 
-The application reads `config.json` from its **current working directory**. `cal_url` is required; the remaining settings are optional. This example matches the repository's current `config.json`:
+The application reads `config.json` from its **current working directory**. `cal_url` is required; the remaining settings are optional. Example (the values shown are the defaults):
 
 ```json
 {
@@ -26,7 +26,7 @@ The application reads `config.json` from its **current working directory**. `cal
 - `highlight_terms`: Case-insensitive substrings in event titles to highlight. Default: `["Featured"]`.
 - `highlight_color`: Highlight color in `#RRGGBB` format. Default: `"#4472C4"`.
 - `line_break_chars`: Literal strings that split an event title into lines; the delimiter is omitted. Existing single-character values still work. Default: `["/"]`. For example: `["/", " I "]`.
-- `font_size`: Maximum table-text size, from `1` to `36`. It is reduced as needed to fit the events in the one-page layout. Default: `31.5`.
+- `font_size`: Maximum table-text size, from `1` to `63`. It is reduced as needed to fit the events in the one-page layout. Default: `31.5`.
 - `output_width_cm`: Physical SVG width; default: `21` cm. The height follows the schedule content, with no extra space above the heading or below the last separator.
 - `column_gap_cm`: Physical gap between the date, time, and title columns; default: `0.5` cm. Set to `0` for no extra gap.
 - `right_padding_cm`: Minimum physical clearance between title text and the right SVG edge; default: `2` cm. Set to `0` to disable it.

@@ -1,87 +1,59 @@
-pub mod error;
 pub mod export;
 pub mod file;
 pub mod helper;
 pub mod ui;
+
+use std::error::Error;
 
 use file::json::{delete, read_config};
 use reqwest::blocking;
 use ui::cli::{confirm_with_enter, get_input_desired_date, print_header};
 
 fn main() {
-    let config = match read_config() {
-        Ok(config) => config,
-        Err(error) => {
-            eprintln!("Konfiguration konnte nicht gelesen werden: {error}");
-            return;
-        }
-    };
-    if let Err(error) = export::validate_font_size(config.font_size) {
-        eprintln!("Ungültige Schriftgröße in config.json: {error}");
-        return;
+    if let Err(error) = run() {
+        eprintln!("{error}");
+        std::process::exit(1);
     }
-    if let Err(error) = export::validate_output_dimensions(
+}
+
+fn run() -> Result<(), Box<dyn Error>> {
+    let config = read_config()
+        .map_err(|error| format!("Konfiguration konnte nicht gelesen werden: {error}"))?;
+    export::validate_font_size(config.font_size)
+        .map_err(|error| format!("Ungültige Schriftgröße in config.json: {error}"))?;
+    export::validate_output_dimensions(
         config.output_width_cm,
         config.column_gap_cm,
         config.right_padding_cm,
-    ) {
-        eprintln!("Ungültige SVG-Abmessungen in config.json: {error}");
-        return;
-    };
-    let highlight_color = match export::parse_highlight_color(&config.highlight_color) {
-        Ok(color) => color,
-        Err(error) => {
-            eprintln!("Ungültige Highlight-Farbe in config.json: {error}");
-            return;
-        }
-    };
+    )
+    .map_err(|error| format!("Ungültige SVG-Abmessungen in config.json: {error}"))?;
+    let highlight_color = export::parse_highlight_color(&config.highlight_color)
+        .map_err(|error| format!("Ungültige Highlight-Farbe in config.json: {error}"))?;
     print_header();
 
-    let desired_date_start = match get_input_desired_date("Startdatum (JJJJ-MM-TT)") {
-        Ok(date) => date,
-        Err(error) => {
-            eprintln!("Startdatum-Eingabe abgebrochen: {error}");
-            return;
-        }
-    };
-    let desired_date_end = match get_input_desired_date("Enddatum (JJJJ-MM-TT)") {
-        Ok(date) => date,
-        Err(error) => {
-            eprintln!("Enddatum-Eingabe abgebrochen: {error}");
-            return;
-        }
-    };
+    let desired_date_start = get_input_desired_date("Startdatum (JJJJ-MM-TT)")
+        .map_err(|error| format!("Startdatum-Eingabe abgebrochen: {error}"))?;
+    let desired_date_end = get_input_desired_date("Enddatum (JJJJ-MM-TT)")
+        .map_err(|error| format!("Enddatum-Eingabe abgebrochen: {error}"))?;
 
     println!("Kalender wird heruntergeladen...");
-    let response =
-        match blocking::get(&config.cal_url).and_then(|response| response.error_for_status()) {
-            Ok(response) => response,
-            Err(error) => {
-                eprintln!("ICS konnte nicht heruntergeladen werden: {error}");
-                return;
-            }
-        };
-    let ics = match response.text() {
-        Ok(ics) => ics,
-        Err(error) => {
-            eprintln!("ICS konnte nicht gelesen werden: {error}");
-            return;
-        }
-    };
-    let mut events = match export::events_in_range(&ics, &desired_date_start, &desired_date_end) {
-        Ok(events) => events,
-        Err(error) => {
-            eprintln!("ICS konnte nicht verarbeitet werden: {error}");
-            return;
-        }
-    };
+    let response = blocking::get(&config.cal_url)
+        .and_then(|response| response.error_for_status())
+        .map_err(|error| format!("ICS konnte nicht heruntergeladen werden: {error}"))?;
+    let ics = response
+        .text()
+        .map_err(|error| format!("ICS konnte nicht gelesen werden: {error}"))?;
+    let (mut events, warnings) =
+        export::events_in_range(&ics, &desired_date_start, &desired_date_end)
+            .map_err(|error| format!("ICS konnte nicht verarbeitet werden: {error}"))?;
+    for warning in &warnings {
+        eprintln!("Warnung: {warning}");
+    }
     export::apply_summary_replacements(&mut events, &config.summary_replacements);
 
-    if let Err(error) = export::write_csv("calendar.csv", &events) {
-        eprintln!("CSV konnte nicht geschrieben werden: {error}");
-        return;
-    }
-    if let Err(error) = export::write_schedule_svg(
+    export::write_csv("calendar.csv", &events)
+        .map_err(|error| format!("CSV konnte nicht geschrieben werden: {error}"))?;
+    export::write_schedule_svg(
         "calendar.svg",
         &events,
         &config.highlight_terms,
@@ -91,10 +63,8 @@ fn main() {
         config.output_width_cm,
         config.column_gap_cm,
         config.right_padding_cm,
-    ) {
-        eprintln!("SVG konnte nicht erstellt werden: {error}");
-        return;
-    }
+    )
+    .map_err(|error| format!("SVG konnte nicht erstellt werden: {error}"))?;
 
     let csv_app = if cfg!(unix) { "vim" } else { "notepad" };
     match open::with("calendar.csv", csv_app) {
@@ -113,4 +83,5 @@ fn main() {
         Ok(_) => println!("CSV-Datei gelöscht."),
         Err(error) => eprintln!("CSV konnte nicht gelöscht werden: {error}"),
     }
+    Ok(())
 }
