@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. The format
 is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow the date-based scheme of this project.
 
-## [Unreleased]
+## [2026.12.7]
 
 ### Fixed
 
@@ -30,6 +30,10 @@ versions follow the date-based scheme of this project.
   gone.
 - Updated dependencies: `reqwest` 0.13, `inquire` 0.9, `ical` 0.11,
   `base64` 0.23.
+- macOS releases are now native Apple Silicon (aarch64) builds published as
+  `ics2csv4all-macos-aarch64`; there is no Intel Mac asset. The CI toolchain
+  action was replaced with `dtolnay/rust-toolchain@1.85`, pinned to the dev
+  container version.
 
 ### Docs
 
