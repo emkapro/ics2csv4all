@@ -13,7 +13,7 @@
 - `src/helper.rs`: calendar timestamp conversion and weekday formatting.
 - `mock/mock.ics`: local ICS fixture used by tests.
 - `template/fonts/`: bundled Liberation Sans fonts embedded in the executable.
-- `.github/workflows/build.yml`: release build and upload for x86_64 Linux and Windows when a `v*` tag is pushed; macOS releases are temporarily disabled.
+- `.github/workflows/build.yml`: release build and upload for Linux x86_64, Windows x86_64, and macOS Apple Silicon (aarch64) when a `v*` tag is pushed. macOS builds natively on `macos-latest`; there is no Intel Mac asset.
 
 ## Development
 
