@@ -13,34 +13,29 @@ jobs:
     runs-on: ${{ matrix.os }} # Define the operating system on which the job runs
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest] # macOS temporarily disabled
-        arch: [x86_64] # Define the architecture matrix
+        os: [ubuntu-latest, windows-latest, macos-latest] # macOS builds native Apple Silicon (aarch64)
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v2 # Check out the repository code
 
       - name: Set up Rust
-        uses: actions-rs/toolchain@v1 # Set up the Rust toolchain
-        with:
-          toolchain: stable # Use the stable Rust toolchain
-          profile: minimal # Use the minimal configuration file
-          override: true # Override any existing Rust toolchain settings
+        uses: dtolnay/rust-toolchain@1.85 # Pin Rust to match the dev container (1.85.0)
 
       - name: Build project
         run: cargo build --release # Build the release version of the project
 
       # Upload build artifacts for Linux x86_64 platform
       - name: Upload artifact (Linux)
-        if: matrix.os == 'ubuntu-latest' && matrix.arch == 'x86_64'
+        if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4
         with:
           name: ubuntu-latest-ics2csv4all
           path: target/release/ics2csv4all
 
-      # Upload build artifacts for macOS x86_64 platform
+      # Upload build artifacts for macOS arm64 platform
       - name: Upload artifact (macOS)
-        if: matrix.os == 'macos-latest' && matrix.arch == 'x86_64'
+        if: matrix.os == 'macos-latest'
         uses: actions/upload-artifact@v4
         with:
           name: macos-latest-ics2csv4all
@@ -48,7 +43,7 @@ jobs:
 
       # Upload build artifacts for Windows x86_64 platform
       - name: Upload artifact (Windows)
-        if: matrix.os == 'windows-latest' && matrix.arch == 'x86_64'
+        if: matrix.os == 'windows-latest'
         uses: actions/upload-artifact@v4
         with:
           name: windows-latest-ics2csv4all
@@ -79,9 +74,8 @@ jobs:
           name: ubuntu-latest-ics2csv4all
           path: artifacts/ubuntu
 
-      # Download build artifacts for macOS x86_64 platform
-      - name: Download artifact (macOS-x86_64)
-        if: ${{ false }} # Temporarily disabled; set to true to re-enable macOS releases
+      # Download build artifacts for macOS arm64 platform
+      - name: Download artifact (macOS-aarch64)
         uses: actions/download-artifact@v4
         with:
           name: macos-latest-ics2csv4all
@@ -106,8 +100,10 @@ jobs:
 
           mkdir -p release-assets
           cp artifacts/ubuntu/ics2csv4all release-assets/ics2csv4all-linux-x86_64
+          cp artifacts/macos/ics2csv4all release-assets/ics2csv4all-macos-aarch64
           cp artifacts/windows/ics2csv4all.exe release-assets/ics2csv4all-windows-x86_64.exe
           gh release upload "$GITHUB_REF_NAME" \
             release-assets/ics2csv4all-linux-x86_64 \
+            release-assets/ics2csv4all-macos-aarch64 \
             release-assets/ics2csv4all-windows-x86_64.exe \
             --clobber
