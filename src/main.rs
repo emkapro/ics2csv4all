@@ -6,7 +6,7 @@ pub mod ui;
 
 use file::json::{delete, read_config};
 use reqwest::blocking;
-use ui::cli::{confirm_with_enter, get_header, get_input_desired_date};
+use ui::cli::{confirm_with_enter, get_input_desired_date, print_header};
 
 fn main() {
     let config = match read_config() {
@@ -35,20 +35,24 @@ fn main() {
             return;
         }
     };
-    get_header(config.cal_url.clone());
+    print_header();
 
-    let desired_date_start =
-        match get_input_desired_date("1. Startdatum (Schema: JJJJ-MM-TT):".to_string()) {
-            Ok(date) => date,
-            Err(_) => return,
-        };
-    let desired_date_end =
-        match get_input_desired_date("2. Endedatum (Schema: JJJJ-MM-TT):".to_string()) {
-            Ok(date) => date,
-            Err(_) => return,
-        };
+    let desired_date_start = match get_input_desired_date("Startdatum (JJJJ-MM-TT)") {
+        Ok(date) => date,
+        Err(error) => {
+            eprintln!("Startdatum-Eingabe abgebrochen: {error}");
+            return;
+        }
+    };
+    let desired_date_end = match get_input_desired_date("Enddatum (JJJJ-MM-TT)") {
+        Ok(date) => date,
+        Err(error) => {
+            eprintln!("Enddatum-Eingabe abgebrochen: {error}");
+            return;
+        }
+    };
 
-    println!("Downloading...");
+    println!("Kalender wird heruntergeladen...");
     let response =
         match blocking::get(&config.cal_url).and_then(|response| response.error_for_status()) {
             Ok(response) => response,
@@ -73,12 +77,12 @@ fn main() {
     };
     export::apply_summary_replacements(&mut events, &config.summary_replacements);
 
-    if let Err(error) = export::write_csv("basic.csv", &events) {
+    if let Err(error) = export::write_csv("calendar.csv", &events) {
         eprintln!("CSV konnte nicht geschrieben werden: {error}");
         return;
     }
     if let Err(error) = export::write_schedule_svg(
-        "output.svg",
+        "calendar.svg",
         &events,
         &config.highlight_terms,
         highlight_color,
@@ -93,20 +97,20 @@ fn main() {
     }
 
     let csv_app = if cfg!(unix) { "vim" } else { "notepad" };
-    match open::with("basic.csv", csv_app) {
-        Ok(result) if result.success() => println!("CSV file opened."),
+    match open::with("calendar.csv", csv_app) {
+        Ok(result) if result.success() => println!("CSV-Datei geöffnet."),
         Err(error) => eprintln!("CSV konnte nicht geöffnet werden: {error}"),
         _ => {}
     }
-    match open::that("output.svg") {
-        Ok(status) if status.success() => println!("SVG file opened."),
+    match open::that("calendar.svg") {
+        Ok(status) if status.success() => println!("SVG-Datei geöffnet."),
         Ok(status) => eprintln!("SVG viewer exited with status {status}"),
         Err(error) => eprintln!("SVG konnte nicht geöffnet werden: {error}"),
     }
 
     confirm_with_enter();
-    match delete("basic.csv") {
-        Ok(_) => println!("CSV file deleted."),
+    match delete("calendar.csv") {
+        Ok(_) => println!("CSV-Datei gelöscht."),
         Err(error) => eprintln!("CSV konnte nicht gelöscht werden: {error}"),
     }
 }

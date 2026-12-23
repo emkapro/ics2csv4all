@@ -6,13 +6,3 @@ pub mod csv {
         );
     }
 }
-pub mod ui {
-    use chrono::ParseError;
-
-    pub fn parse_error(error: ParseError) -> () {
-        println!(
-            "Eingabefehler. Bitte Schema beachten (Schema: JJJJ-MM-TT) -> Orig.-Msg.: {}",
-            error
-        );
-    }
-}

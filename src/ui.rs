@@ -1,55 +1,56 @@
 pub mod cli {
-    use chrono::{DateTime, FixedOffset, ParseError};
-    use std::io::{self};
+    use chrono::{DateTime, FixedOffset, NaiveDate};
+    use inquire::{validator::Validation, Text};
+    use std::{error::Error, io};
 
-    use crate::{
-        error::ui::parse_error,
-        helper::{calendar::get_timestamp_localized, output::splitted_by_sub_len},
-    };
+    use crate::helper::calendar::get_timestamp_localized;
 
-    pub fn get_input(prompt: &str) -> String {
-        println!("{}", prompt);
-        let mut input = String::new();
-        match io::stdin().read_line(&mut input) {
-            Ok(_goes_into_input_above) => {}
-            Err(_no_updates_is_fine) => {}
+    pub(super) fn validate_date(input: &str) -> Validation {
+        if NaiveDate::parse_from_str(input, "%Y-%m-%d").is_ok() {
+            Validation::Valid
+        } else {
+            Validation::Invalid("Bitte ein gültiges Datum im Format JJJJ-MM-TT eingeben.".into())
         }
-        input.trim().to_string()
     }
 
-    pub fn get_input_desired_date(text: String) -> Result<DateTime<FixedOffset>, ParseError> {
-        let date_start: String = get_input(&text);
-        let date_time_start = date_start.replace("-", "") + "T000000Z";
-        let desired_date_start = match get_timestamp_localized(date_time_start.to_owned()) {
-            Ok(date) => date,
-            Err(error) => {
-                parse_error(error);
-                confirm_with_enter();
-                return Err(error);
-            }
-        };
-        return Ok(desired_date_start);
+    pub fn get_input_desired_date(prompt: &str) -> Result<DateTime<FixedOffset>, Box<dyn Error>> {
+        let date = Text::new(prompt)
+            .with_validator(|input: &str| Ok(validate_date(input)))
+            .prompt()?;
+
+        Ok(get_timestamp_localized(format!(
+            "{}T000000Z",
+            date.replace('-', "")
+        ))?)
     }
 
-    pub fn get_header(cal_url: String) {
-        println!("____________________________________________________________");
-        println!("                                                            ");
-        print!("emkapro/ics2csv4all                                 v");
-        println!(env!("CARGO_PKG_VERSION"));
-        println!("____________________________________________________________");
-        println!("                                                            ");
-        println!("Online-Kalender:                                            ");
-        splitted_by_sub_len(cal_url, 60);
-        println!("____________________________________________________________");
-        println!("                                                            ");
-        println!("-Bitte nachfolgend die zu exportierende Zeitspanne eingeben-");
-        println!("                                                            ");
+    pub fn print_header() {
+        println!("ics2csv4all v{}", env!("CARGO_PKG_VERSION"));
     }
 
     pub fn confirm_with_enter() {
-        println!("Bitte Eingabetaste betätigen um Fenster zu schließen.");
+        println!("Zum Beenden Eingabetaste drücken.");
         let mut input = String::new();
-        let result = io::stdin().read_line(&mut input);
-        let _ = result.is_ok();
+        let _ = io::stdin().read_line(&mut input);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use inquire::validator::Validation;
+
+    use super::cli::validate_date;
+
+    #[test]
+    fn date_prompt_accepts_valid_dates_and_rejects_invalid_dates() {
+        assert!(matches!(validate_date("2027-01-31"), Validation::Valid));
+        assert!(matches!(
+            validate_date("2027-02-30"),
+            Validation::Invalid(_)
+        ));
+        assert!(matches!(
+            validate_date("31.01.2027"),
+            Validation::Invalid(_)
+        ));
     }
 }
