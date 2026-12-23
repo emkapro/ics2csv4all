@@ -14,7 +14,12 @@ The application reads `config.json` from its **current working directory**. `cal
   "line_break_chars": ["/"],
   "font_size": 31.5,
   "output_width_cm": 21,
-  "column_gap_cm": 0.5
+  "column_gap_cm": 0.5,
+  "right_padding_cm": 2.0,
+  "summary_replacements": [
+    { "find": "", "replace": "" },
+    { "find": "", "replace": "" }
+  ]
 }
 ```
 
@@ -24,6 +29,8 @@ The application reads `config.json` from its **current working directory**. `cal
 - `font_size`: Maximum table-text size, from `1` to `36`. It is reduced as needed to fit the events in the one-page layout. Default: `31.5`.
 - `output_width_cm`: Physical SVG width; default: `21` cm. The height follows the schedule content, with no extra space above the heading or below the last separator.
 - `column_gap_cm`: Physical gap between the date, time, and title columns; default: `0.5` cm. Set to `0` for no extra gap.
+- `right_padding_cm`: Minimum physical clearance between title text and the right SVG edge; default: `2` cm. Set to `0` to disable it.
+- `summary_replacements`: Optional ordered, case-sensitive literal replacements in event titles; each non-empty `find` is replaced everywhere with `replace`. Applied to both CSV and SVG. Empty `find` entries are ignored. Example: `[{"find":"Youth activity","replace":"Jugendprogramm"}]`.
   Example with a wider column gap:
   ```json
   {
@@ -40,6 +47,6 @@ The application reads `config.json` from its **current working directory**. `cal
 
 The application downloads the calendar, writes `basic.csv` and `output.svg` to the current working directory, and opens both files. The CSV contains the summary, sortable start time, start and end timestamps, location, and status. After you press Enter, `basic.csv` is deleted; `output.svg` remains.
 
-The SVG contains selectable text in Arial (with common sans-serif fallbacks), black date separators, and the month with the most selected events spelled out with its year (for example, `Januar 2027`).
+The SVG contains selectable text in embedded Liberation Sans (with Arial and system sans-serif fallbacks), black date separators, and the month with the most selected events spelled out with its year (for example, `Januar 2027`).
 
 This project is a Rust implementation of the older Windows batch exporter [ics2csv4win](https://github.com/emkapro/ics2csv4win).

@@ -117,6 +117,18 @@ pub fn events_in_range(
     Ok(events)
 }
 
+pub fn apply_summary_replacements(events: &mut [Event], replacements: &[SummaryReplacement]) {
+    for event in events {
+        for replacement in replacements {
+            if !replacement.find.is_empty() {
+                event.summary = event
+                    .summary
+                    .replace(&replacement.find, &replacement.replace);
+            }
+        }
+    }
+}
+
 fn parse_ics_timestamp(
     value: &str,
     params: Option<&Vec<(String, Vec<String>)>>,
@@ -701,6 +713,38 @@ mod tests {
             .iter()
             .all(|event| !event.summary.contains("<Reference>")
                 && !event.summary.contains("<Topic>")));
+    }
+
+    #[test]
+    fn summary_replacements_are_ordered_literal_and_replace_all_occurrences() {
+        let start = get_timestamp_localized("20270103T093000Z".to_string()).unwrap();
+        let mut events = vec![Event {
+            summary: "Meeting with Meeting and meeting".to_string(),
+            start: start.clone(),
+            end: start + Duration::hours(1),
+            all_day: false,
+            location: "Office".to_string(),
+            status: String::new(),
+        }];
+        let replacements = vec![
+            SummaryReplacement {
+                find: String::new(),
+                replace: "ignored".to_string(),
+            },
+            SummaryReplacement {
+                find: "Meeting".to_string(),
+                replace: "Sync".to_string(),
+            },
+            SummaryReplacement {
+                find: "Sync".to_string(),
+                replace: "Stand-up".to_string(),
+            },
+        ];
+
+        apply_summary_replacements(&mut events, &replacements);
+
+        assert_eq!(events[0].summary, "Stand-up with Stand-up and meeting");
+        assert_eq!(events[0].location, "Office");
     }
 
     #[test]

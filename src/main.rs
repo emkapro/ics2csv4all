@@ -64,13 +64,14 @@ fn main() {
             return;
         }
     };
-    let events = match export::events_in_range(&ics, &desired_date_start, &desired_date_end) {
+    let mut events = match export::events_in_range(&ics, &desired_date_start, &desired_date_end) {
         Ok(events) => events,
         Err(error) => {
             eprintln!("ICS konnte nicht verarbeitet werden: {error}");
             return;
         }
     };
+    export::apply_summary_replacements(&mut events, &config.summary_replacements);
 
     if let Err(error) = export::write_csv("basic.csv", &events) {
         eprintln!("CSV konnte nicht geschrieben werden: {error}");
