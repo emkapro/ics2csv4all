@@ -1,9 +1,8 @@
 use std::{collections::BTreeMap, error::Error, fmt::Write as FmtWrite, io};
 
-use ab_glyph::{Font, FontArc, PxScale, ScaleFont};
+use ab_glyph::{point, Font, FontArc, GlyphId, PxScale, ScaleFont};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveDate, NaiveDateTime, TimeZone};
-use imageproc::drawing::text_size;
 use serde::Deserialize;
 
 use crate::helper::calendar::{get_short_weekday, get_timestamp_localized};
@@ -198,6 +197,24 @@ fn unescape_text(value: &str) -> String {
     unescaped
 }
 
+fn text_width(scale: PxScale, font: &FontArc, text: &str) -> u32 {
+    let scaled_font = font.as_scaled(scale);
+    let mut width = 0f32;
+    let mut last_glyph: Option<GlyphId> = None;
+    for character in text.chars() {
+        let glyph_id = scaled_font.glyph_id(character);
+        let glyph = glyph_id.with_scale_and_position(scale, point(width, scaled_font.ascent()));
+        width += scaled_font.h_advance(glyph_id);
+        if scaled_font.outline_glyph(glyph).is_some() {
+            if let Some(last_glyph) = last_glyph {
+                width += scaled_font.kern(glyph_id, last_glyph);
+            }
+            last_glyph = Some(glyph_id);
+        }
+    }
+    width as u32
+}
+
 fn invalid_data(message: impl Into<String>) -> Box<dyn Error> {
     Box::new(io::Error::new(io::ErrorKind::InvalidData, message.into()))
 }
@@ -285,10 +302,10 @@ pub fn write_schedule_svg(
         FontArc::try_from_slice(include_bytes!("../template/fonts/LiberationSans-Bold.ttf"))?;
     let layout_scale = PxScale::from(font_size);
     let gap = centimeters_to_svg_units(column_gap_cm, output_width_cm);
-    let configured_weekday_width = text_size(layout_scale, &regular_font, "Mi").0 as f32;
+    let configured_weekday_width = text_width(layout_scale, &regular_font, "Mi") as f32;
     let configured_date_x = WEEKDAY_X as f32 + configured_weekday_width + gap;
-    let configured_date_width = text_size(layout_scale, &regular_font, "31.12").0 as f32;
-    let configured_time_width = text_size(layout_scale, &regular_font, "23:59").0 as f32;
+    let configured_date_width = text_width(layout_scale, &regular_font, "31.12") as f32;
+    let configured_time_width = text_width(layout_scale, &regular_font, "23:59") as f32;
     let configured_time_x = configured_date_x + configured_date_width + gap;
     let configured_summary_x = configured_time_x + configured_time_width + gap;
     let configured_max_text_width =
@@ -315,10 +332,10 @@ pub fn write_schedule_svg(
     let render_font_size = font_size;
     let line_height = (render_font_size * font_height_ratio).ceil().max(17.0) as i32;
     let render_scale = PxScale::from(render_font_size);
-    let weekday_width = text_size(render_scale, &regular_font, "Mi").0 as f32;
+    let weekday_width = text_width(render_scale, &regular_font, "Mi") as f32;
     let date_x = WEEKDAY_X as f32 + weekday_width + gap;
-    let date_width = text_size(render_scale, &regular_font, "31.12").0 as f32;
-    let time_width = text_size(render_scale, &regular_font, "23:59").0 as f32;
+    let date_width = text_width(render_scale, &regular_font, "31.12") as f32;
+    let time_width = text_width(render_scale, &regular_font, "23:59") as f32;
     let time_x = date_x + date_width + gap;
     let summary_x = time_x + time_width + gap;
     let max_text_width = max_summary_width(summary_x, output_width_cm, right_padding_cm);
@@ -373,7 +390,7 @@ pub fn write_schedule_svg(
                 );
                 if lines
                     .iter()
-                    .any(|line| text_size(render_scale, font, line).0 > max_text_width)
+                    .any(|line| text_width(render_scale, font, line) > max_text_width)
                 {
                     return Err(invalid_data(
                         "Einzelnes Wort passt nicht in die Titelspalte",
@@ -514,7 +531,7 @@ fn append_svg_text(
     } else {
         format!(
             " textLength=\"{}\" lengthAdjust=\"spacingAndGlyphs\"",
-            text_size(PxScale::from(font_size), font, text).0
+            text_width(PxScale::from(font_size), font, text)
         )
     };
     writeln!(
@@ -618,7 +635,7 @@ fn render_lines(
             } else {
                 format!("{current} {word}")
             };
-            if text_size(scale, font, &candidate).0 <= max_text_width {
+            if text_width(scale, font, &candidate) <= max_text_width {
                 current = candidate;
                 continue;
             }
@@ -941,12 +958,12 @@ mod tests {
         let font_size = config.font_size;
         let gap = centimeters_to_svg_units(config.column_gap_cm, config.output_width_cm);
         let configured_date_x =
-            WEEKDAY_X as f32 + text_size(PxScale::from(font_size), &regular, "Mi").0 as f32 + gap;
+            WEEKDAY_X as f32 + text_width(PxScale::from(font_size), &regular, "Mi") as f32 + gap;
         let configured_time_x = configured_date_x
-            + text_size(PxScale::from(font_size), &regular, "31.12").0 as f32
+            + text_width(PxScale::from(font_size), &regular, "31.12") as f32
             + gap;
         let configured_summary_x = configured_time_x
-            + text_size(PxScale::from(font_size), &regular, "23:59").0 as f32
+            + text_width(PxScale::from(font_size), &regular, "23:59") as f32
             + gap;
         let configured_max_text_width = max_summary_width(
             configured_summary_x,
@@ -992,9 +1009,9 @@ mod tests {
         assert_eq!(rendered_font_size, config.font_size);
 
         let render_scale = PxScale::from(rendered_font_size);
-        let date_x = WEEKDAY_X as f32 + text_size(render_scale, &regular, "Mi").0 as f32 + gap;
-        let time_x = date_x + text_size(render_scale, &regular, "31.12").0 as f32 + gap;
-        let summary_x = time_x + text_size(render_scale, &regular, "23:59").0 as f32 + gap;
+        let date_x = WEEKDAY_X as f32 + text_width(render_scale, &regular, "Mi") as f32 + gap;
+        let time_x = date_x + text_width(render_scale, &regular, "31.12") as f32 + gap;
+        let summary_x = time_x + text_width(render_scale, &regular, "23:59") as f32 + gap;
         let max_text_width =
             max_summary_width(summary_x, config.output_width_cm, config.right_padding_cm);
         assert_eq!(max_text_width, configured_max_text_width);
@@ -1014,7 +1031,7 @@ mod tests {
             for pair in lines.windows(2) {
                 let next_word = pair[1].split_whitespace().next().unwrap();
                 let candidate = format!("{} {next_word}", pair[0]);
-                assert!(text_size(render_scale, &regular, &candidate).0 as u32 > max_text_width);
+                assert!(text_width(render_scale, &regular, &candidate) as u32 > max_text_width);
             }
         }
         let actual_lines = render_lines(

@@ -12,6 +12,5 @@ inquire = "0.7"
 open = "1.7.0"
 ab_glyph = "0.2"
 chrono = "0.4.38"
-imageproc = { version = "0.25", default-features = false }
 serde = { version = "1.0.210", features = ["derive"] }
 serde_json = "1.0.128"
