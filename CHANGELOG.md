@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The format
 is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow the date-based scheme of this project.
 
+## [2026.12.8]
+
+### Changed
+
+- macOS release builds now run on the pinned `macos-26` GitHub-hosted
+  runner instead of the moving `macos-latest` label.
+
 ## [2026.12.7]
 
 ### Fixed

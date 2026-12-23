@@ -13,7 +13,7 @@ jobs:
     runs-on: ${{ matrix.os }} # Define the operating system on which the job runs
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest] # macOS builds native Apple Silicon (aarch64)
+        os: [ubuntu-latest, windows-latest, macos-26] # macOS builds native Apple Silicon (aarch64), runner pinned to macos-26
 
     steps:
       - name: Checkout code
@@ -35,10 +35,10 @@ jobs:
 
       # Upload build artifacts for macOS arm64 platform
       - name: Upload artifact (macOS)
-        if: matrix.os == 'macos-latest'
+        if: matrix.os == 'macos-26'
         uses: actions/upload-artifact@v4
         with:
-          name: macos-latest-ics2csv4all
+          name: macos-26-ics2csv4all
           path: target/release/ics2csv4all
 
       # Upload build artifacts for Windows x86_64 platform
@@ -78,7 +78,7 @@ jobs:
       - name: Download artifact (macOS-aarch64)
         uses: actions/download-artifact@v4
         with:
-          name: macos-latest-ics2csv4all
+          name: macos-26-ics2csv4all
           path: artifacts/macos
 
       # Download build artifacts for Windows x86_64 platform
