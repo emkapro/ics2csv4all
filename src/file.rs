@@ -1,4 +1,5 @@
 pub mod json {
+    use crate::export::SummaryReplacement;
     use serde::Deserialize;
     use std::{
         error::Error,
@@ -21,6 +22,10 @@ pub mod json {
         pub output_width_cm: f32,
         #[serde(default = "default_column_gap_cm")]
         pub column_gap_cm: f32,
+        #[serde(default = "default_right_padding_cm")]
+        pub right_padding_cm: f32,
+        #[serde(default)]
+        pub summary_replacements: Vec<SummaryReplacement>,
     }
 
     fn default_highlight_terms() -> Vec<String> {
@@ -45,6 +50,10 @@ pub mod json {
 
     fn default_column_gap_cm() -> f32 {
         0.5
+    }
+
+    fn default_right_padding_cm() -> f32 {
+        2.0
     }
 
     pub fn read_config() -> Result<Config, Box<dyn Error>> {
@@ -72,9 +81,11 @@ pub mod json {
             assert_eq!(config.font_size, 31.5);
             assert_eq!(config.output_width_cm, 21.0);
             assert_eq!(config.column_gap_cm, 0.5);
+            assert_eq!(config.right_padding_cm, 2.0);
+            assert!(config.summary_replacements.is_empty());
 
             let config: Config = serde_json::from_str(
-                r##"{"cal_url":"https://example.invalid","highlight_terms":["Meeting"],"highlight_color":"#12aBcD","line_break_chars":["|"," I "],"font_size":24.0,"output_width_cm":20.0,"column_gap_cm":0.7}"##,
+                r##"{"cal_url":"https://example.invalid","highlight_terms":["Meeting"],"highlight_color":"#12aBcD","line_break_chars":["|"," I "],"font_size":24.0,"output_width_cm":20.0,"column_gap_cm":0.7,"right_padding_cm":1.25,"summary_replacements":[{"find":"Youth activity","replace":"Jugendprogramm"}]}"##,
             )
             .unwrap();
             assert_eq!(config.highlight_terms, ["Meeting"]);
@@ -82,6 +93,10 @@ pub mod json {
             assert_eq!(config.line_break_chars, ["|", " I "]);
             assert_eq!(config.output_width_cm, 20.0);
             assert_eq!(config.column_gap_cm, 0.7);
+            assert_eq!(config.right_padding_cm, 1.25);
+            assert_eq!(config.summary_replacements.len(), 1);
+            assert_eq!(config.summary_replacements[0].find, "Youth activity");
+            assert_eq!(config.summary_replacements[0].replace, "Jugendprogramm");
             assert_eq!(config.font_size, 24.0);
         }
     }
